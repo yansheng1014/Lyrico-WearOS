@@ -115,8 +115,10 @@ class AudioTagRepository(
                     val curTitle = tag.getFirst(FieldKey.TITLE).trim()
                     val curArtist = tag.getFirst(FieldKey.ARTIST).trim()
                     val curAlbum = tag.getFirst(FieldKey.ALBUM).trim()
+                    val looksLikeFilenameTitle = curTitle.contains(" - ") && SongMatcher.isUnknownArtist(curArtist)
 
-                    if (candidate.title.isNotBlank() && (options.forceOverwrite || curTitle.isBlank())) {
+                    // Overwrite song title (歌名) when forceOverwrite is enabled, or when missing / raw "artist - title" filename
+                    if (candidate.title.isNotBlank() && (options.forceOverwrite || curTitle.isBlank() || looksLikeFilenameTitle)) {
                         tag.setField(FieldKey.TITLE, candidate.title)
                         tagsWritten = true
                         dirty = true

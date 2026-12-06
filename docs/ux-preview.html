@@ -3,44 +3,44 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Lyrico Wear OS — UX 交互预览 (450×450 AMOLED)</title>
+<title>Lyrico Wear OS — 原生 Wear Material UX 预览</title>
 <style>
   :root {
     --bg: #000000;
-    --surface: #141820;
-    --surface2: #1E2633;
-    --primary: #38BDF8;
-    --primary-text: #00141E;
-    --secondary: #22C55E;
-    --warning: #F59E0B;
-    --error: #EF4444;
-    --text: #F8FAFC;
-    --muted: #94A3B8;
+    --surface: #202124;
+    --surface2: #2B2D31;
+    --primary: #8AB4F8;
+    --on-primary: #041E49;
+    --secondary: #81C995;
+    --warning: #FDD663;
+    --error: #F28B82;
+    --on-error: #3C0806;
+    --text: #FFFFFF;
+    --muted: #BDC1C6;
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body {
-    background: #0b0f17;
+    background: #0d0e11;
     color: var(--text);
-    font-family: -apple-system, BlinkMacSystemFont, "Noto Sans CJK SC", "PingFang SC", "Microsoft YaHei", sans-serif;
-    padding: 28px 20px 56px;
-    min-height: 100vh;
+    font-family: -apple-system, BlinkMacSystemFont, "Noto Sans CJK SC", "PingFang SC", sans-serif;
+    padding: 24px 20px 48px;
   }
   header {
     max-width: 1240px;
-    margin: 0 auto 24px;
+    margin: 0 auto 22px;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
     gap: 12px;
   }
-  header h1 { font-size: 20px; font-weight: 700; color: var(--primary); }
-  header p { font-size: 13px; color: var(--muted); margin-top: 4px; }
+  header h1 { font-size: 19px; font-weight: 700; color: var(--primary); }
+  header p { font-size: 12.5px; color: var(--muted); margin-top: 4px; }
   .toolbar { display: flex; gap: 8px; }
   .toolbar button {
-    background: var(--surface2);
+    background: var(--surface);
     color: var(--text);
-    border: 1px solid #2b3547;
+    border: 1px solid #3c4043;
     border-radius: 999px;
     padding: 7px 14px;
     font-size: 12px;
@@ -48,37 +48,38 @@
   }
   .toolbar button.active {
     background: var(--primary);
-    color: var(--primary-text);
+    color: var(--on-primary);
     border-color: var(--primary);
     font-weight: 700;
   }
+  .sim-nav { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-bottom: 18px; }
+  .sim-nav button {
+    background: var(--surface);
+    color: var(--text);
+    border: 1px solid #3c4043;
+    border-radius: 999px;
+    padding: 6px 12px;
+    font-size: 12px;
+    cursor: pointer;
+  }
+  .sim-nav button.active { background: var(--primary); color: var(--on-primary); font-weight: 700; }
   .grid {
     max-width: 1240px;
     margin: 0 auto;
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
-    gap: 28px;
+    grid-template-columns: repeat(auto-fit, minmax(305px, 1fr));
+    gap: 26px;
     justify-items: center;
   }
-  .watch-wrap {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 12px;
-  }
-  .watch-caption {
-    font-size: 13px;
-    color: var(--muted);
-    font-weight: 600;
-  }
+  .watch-wrap { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+  .watch-caption { font-size: 13px; color: var(--muted); font-weight: 600; }
   .watch-bezel {
     width: 300px;
     height: 300px;
     border-radius: 50%;
-    background: radial-gradient(circle at 30% 20%, #2a3140, #0d1017 70%);
+    background: radial-gradient(circle at 30% 20%, #303134, #111214 72%);
     padding: 12px;
-    box-shadow: 0 18px 42px rgba(0,0,0,0.65), inset 0 1px 2px rgba(255,255,255,0.14);
-    position: relative;
+    box-shadow: 0 18px 40px rgba(0,0,0,0.7), inset 0 1px 2px rgba(255,255,255,0.14);
   }
   .watch-screen {
     width: 100%;
@@ -90,32 +91,41 @@
     display: flex;
     flex-direction: column;
     align-items: center;
-    padding: 24px 20px 22px;
+    padding: 26px 22px 22px;
+  }
+  .watch-screen::after {
+    content: "";
+    pointer-events: none;
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    box-shadow: inset 0 18px 18px -10px rgba(0,0,0,0.9), inset 0 -18px 18px -10px rgba(0,0,0,0.9);
   }
   .time-text {
     position: absolute;
-    top: 7px;
+    top: 8px;
     font-size: 11px;
     font-weight: 600;
-    color: #e2e8f0;
-    letter-spacing: 0.5px;
+    color: #e8eaed;
+    z-index: 2;
   }
   .pos-arc {
     position: absolute;
     right: 6px;
-    top: 78px;
+    top: 86px;
     width: 4px;
-    height: 64px;
+    height: 58px;
     border-radius: 4px;
-    background: rgba(148,163,184,0.22);
+    background: rgba(189,193,198,0.22);
+    z-index: 2;
   }
   .pos-arc::after {
     content: "";
     display: block;
     width: 4px;
-    height: 28px;
+    height: 24px;
     border-radius: 4px;
-    background: var(--primary);
+    background: var(--text);
   }
   .scroll-col {
     width: 100%;
@@ -125,109 +135,87 @@
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 7px;
-    padding: 4px 2px 14px;
+    gap: 8px;
+    padding: 2px 2px 16px;
   }
   .scroll-col::-webkit-scrollbar { display: none; }
-  .screen-title {
-    font-size: 15px;
+  .list-header {
+    font-size: 14px;
     font-weight: 700;
     color: var(--primary);
     text-align: center;
-    line-height: 1.25;
-  }
-  .screen-sub {
-    font-size: 10.5px;
-    color: var(--muted);
-    text-align: center;
-    line-height: 1.35;
+    padding: 2px 0;
   }
   .chip {
     width: 100%;
-    border-radius: 24px;
-    padding: 9px 14px;
+    min-height: 48px;
+    border-radius: 26px;
+    padding: 8px 14px;
     background: var(--surface);
     display: flex;
-    flex-direction: column;
-    gap: 2px;
+    align-items: center;
+    gap: 10px;
     cursor: pointer;
-    transition: transform .12s ease;
   }
-  .chip:active { transform: scale(0.97); }
-  .chip.primary {
-    background: var(--primary);
-    color: var(--primary-text);
+  .chip.primary { background: var(--primary); color: var(--on-primary); }
+  .chip.primary .chip-sub { color: #0b3975; }
+  .chip.danger { background: var(--error); color: var(--on-error); }
+  .chip-icon {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    flex-shrink: 0;
   }
-  .chip.primary .chip-sub { color: #082f49; }
-  .chip.danger {
-    background: var(--error);
-    color: #fff;
-  }
+  .chip-body { min-width: 0; flex: 1; }
   .chip-title {
-    font-size: 12px;
+    font-size: 13px;
     font-weight: 600;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
   }
   .chip-sub {
-    font-size: 9.5px;
+    font-size: 10.5px;
     color: var(--muted);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+    margin-top: 1px;
   }
-  .compact-row {
-    width: 100%;
-    display: flex;
-    justify-content: center;
-    gap: 6px;
-  }
-  .compact-chip {
-    background: var(--surface2);
+  .icon-row { display: flex; gap: 10px; justify-content: center; }
+  .icon-btn {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: var(--surface);
     color: var(--text);
-    border-radius: 999px;
-    padding: 6px 11px;
-    font-size: 10px;
-    font-weight: 600;
-    cursor: pointer;
-  }
-  .badges { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 2px; }
-  .badge {
-    font-size: 8.5px;
-    padding: 1px 5px;
-    border-radius: 4px;
-    font-weight: 600;
-  }
-  .badge.warn { background: rgba(245,158,11,0.18); color: var(--warning); }
-  .badge.ok { background: rgba(34,197,94,0.18); color: var(--secondary); }
-  .badge.word { background: rgba(56,189,248,0.18); color: var(--primary); }
-  .code-box {
-    width: 100%;
-    background: var(--surface);
-    border-radius: 10px;
-    padding: 7px 9px;
-    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-    font-size: 8.5px;
-    color: var(--secondary);
-    line-height: 1.35;
-    word-break: break-all;
-  }
-  .toggle-row {
-    width: 100%;
-    border-radius: 22px;
-    padding: 8px 12px;
-    background: var(--surface);
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 8px;
+    justify-content: center;
+    font-size: 16px;
+    cursor: pointer;
   }
+  .icon-btn.active { background: var(--primary); color: var(--on-primary); }
+  .title-card {
+    width: 100%;
+    background: var(--surface);
+    border-radius: 18px;
+    padding: 10px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .card-title { font-size: 11px; font-weight: 700; color: var(--secondary); }
+  .card-text { font-size: 10px; color: var(--muted); line-height: 1.35; word-break: break-all; }
   .switch {
-    width: 28px;
-    height: 16px;
+    width: 30px;
+    height: 18px;
     border-radius: 999px;
-    background: #334155;
+    background: #5f6368;
     position: relative;
     flex-shrink: 0;
   }
@@ -235,279 +223,222 @@
   .switch::after {
     content: "";
     position: absolute;
-    top: 2px;
-    left: 2px;
+    top: 3px;
+    left: 3px;
     width: 12px;
     height: 12px;
     border-radius: 50%;
     background: #fff;
   }
-  .switch.on::after { left: 14px; background: var(--primary-text); }
+  .switch.on::after { left: 15px; background: var(--on-primary); }
   .ring {
-    width: 58px;
-    height: 58px;
+    width: 64px;
+    height: 64px;
     border-radius: 50%;
-    background: conic-gradient(var(--primary) 0 245deg, #1e293b 245deg 360deg);
+    background: conic-gradient(var(--primary) 0 245deg, #2b2d31 245deg 360deg);
     display: flex;
     align-items: center;
     justify-content: center;
   }
   .ring-inner {
-    width: 46px;
-    height: 46px;
+    width: 52px;
+    height: 52px;
     border-radius: 50%;
     background: var(--bg);
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 11px;
+    font-size: 13px;
     font-weight: 700;
   }
-  .lrc-preview {
-    width: 100%;
-    background: var(--surface);
-    border-radius: 12px;
-    padding: 8px 10px;
-    display: flex;
-    flex-direction: column;
-    gap: 3px;
-  }
-  .lrc-line { font-size: 9.5px; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .lrc-trans { font-size: 8.5px; color: var(--muted); }
   .hidden { display: none !important; }
-  .sim-nav {
-    display: flex;
-    gap: 8px;
-    justify-content: center;
-    flex-wrap: wrap;
-    margin-bottom: 18px;
-  }
-  .sim-nav button {
-    background: var(--surface);
-    color: var(--text);
-    border: 1px solid #2b3547;
-    border-radius: 999px;
-    padding: 6px 12px;
-    font-size: 12px;
-    cursor: pointer;
-  }
-  .sim-nav button.active {
-    background: var(--primary);
-    color: var(--primary-text);
-    font-weight: 700;
-  }
 </style>
 </head>
 <body>
 <header>
   <div>
-    <h1>Lyrico Wear OS — 原生圆形表盘 UX 预览</h1>
-    <p>Galaxy Watch 7 (Wear OS 5 · 450×450 AMOLED) · 纯黑 OLED · 5 源逐字+双语补齐 · 作者 yansheng</p>
+    <h1>Lyrico Wear OS — 原生 Wear Material 规范预览</h1>
+    <p>精简文字 · 原生 Chip / ToggleChip / Circular Button / TitleCard / Vignette · 覆盖含歌名/歌手/专辑/封面/词</p>
   </div>
   <div class="toolbar">
     <button id="btnAll" class="active" onclick="setMode('all')">5 屏全览</button>
-    <button id="btnSim" onclick="setMode('sim')">单表交互模拟</button>
+    <button id="btnSim" onclick="setMode('sim')">单表模拟</button>
   </div>
 </header>
 
 <div id="simNav" class="sim-nav hidden">
-  <button class="active" onclick="showSim(0, this)">1. 权限引导</button>
-  <button onclick="showSim(1, this)">2. 曲库主页</button>
-  <button onclick="showSim(2, this)">3. 单曲补齐</button>
-  <button onclick="showSim(3, this)">4. 一键批量</button>
-  <button onclick="showSim(4, this)">5. 设置</button>
+  <button class="active" onclick="showSim(0)">1. 权限</button>
+  <button onclick="showSim(1)">2. 曲库</button>
+  <button onclick="showSim(2)">3. 单曲</button>
+  <button onclick="showSim(3)">4. 批量</button>
+  <button onclick="showSim(4)">5. 设置</button>
 </div>
 
-<main class="grid" id="grid">
-  <!-- 1. PermissionScreen -->
+<main class="grid">
   <section class="watch-wrap" data-idx="0">
-    <div class="watch-bezel">
-      <div class="watch-screen">
-        <div class="time-text">09:03</div>
-        <div class="pos-arc"></div>
-        <div class="scroll-col">
-          <div class="screen-title">需要所有文件访问权限</div>
-          <div class="screen-sub">Lyrico 需要读写本地音乐标签、内嵌封面与同名 .lrc 歌词文件。</div>
-          <div class="code-box">adb shell appops set com.yansheng.lyrico.wear MANAGE_EXTERNAL_STORAGE allow</div>
-          <div class="chip primary" onclick="jumpSim(1)">
-            <div class="chip-title">打开系统授权设置</div>
-            <div class="chip-sub">若手表未显示，请用上方 ADB 命令</div>
-          </div>
-          <div class="chip" onclick="jumpSim(1)">
-            <div class="chip-title">重新检测权限</div>
-          </div>
-          <div class="chip" onclick="jumpSim(1)">
-            <div class="chip-title">暂时进入曲库</div>
-            <div class="chip-sub">仅只读或可能无法写入</div>
-          </div>
+    <div class="watch-bezel"><div class="watch-screen">
+      <div class="time-text">09:40</div><div class="pos-arc"></div>
+      <div class="scroll-col">
+        <div class="list-header">文件权限</div>
+        <div class="chip primary" onclick="jumpSim(1)">
+          <div class="chip-icon">📂</div>
+          <div class="chip-body"><div class="chip-title">前往授权</div></div>
+        </div>
+        <div class="chip" onclick="jumpSim(1)">
+          <div class="chip-icon">↻</div>
+          <div class="chip-body"><div class="chip-title">刷新状态</div></div>
+        </div>
+        <div class="title-card">
+          <div class="card-title">AppOps</div>
+          <div class="card-text" style="font-family:monospace;font-size:9px;">adb shell appops set com.yansheng.lyrico.wear MANAGE_EXTERNAL_STORAGE allow</div>
+        </div>
+        <div class="chip" onclick="jumpSim(1)">
+          <div class="chip-icon">⏭</div>
+          <div class="chip-body"><div class="chip-title">先看曲库</div></div>
         </div>
       </div>
-    </div>
-    <div class="watch-caption">1. 权限引导页 (PermissionScreen)</div>
+    </div></div>
+    <div class="watch-caption">1. 文件权限</div>
   </section>
 
-  <!-- 2. LibraryScreen -->
   <section class="watch-wrap" data-idx="1">
-    <div class="watch-bezel">
-      <div class="watch-screen">
-        <div class="time-text">09:03</div>
-        <div class="pos-arc"></div>
-        <div class="scroll-col">
-          <div class="screen-title">Lyrico</div>
-          <div class="screen-sub">共 28 首 · 缺信息 9 首</div>
-          <div class="chip primary" onclick="jumpSim(3)">
-            <div class="chip-title">一键批量补齐</div>
-            <div class="chip-sub">自动匹配歌词、封面与标签</div>
+    <div class="watch-bezel"><div class="watch-screen">
+      <div class="time-text">09:40</div><div class="pos-arc"></div>
+      <div class="scroll-col">
+        <div class="list-header">Lyrico · 28</div>
+        <div class="icon-row">
+          <div class="icon-btn" title="筛选">⫧</div>
+          <div class="icon-btn" title="扫描">↻</div>
+          <div class="icon-btn" title="设置" onclick="jumpSim(4)">⚙</div>
+        </div>
+        <div class="chip primary" onclick="jumpSim(3)">
+          <div class="chip-icon">✦</div>
+          <div class="chip-body">
+            <div class="chip-title">一键补齐</div>
+            <div class="chip-sub">待补 9 首</div>
           </div>
-          <div class="compact-row">
-            <div class="compact-chip">全部歌曲</div>
-            <div class="compact-chip">扫描</div>
-            <div class="compact-chip" onclick="jumpSim(4)">设置</div>
-          </div>
-          <div class="chip" onclick="jumpSim(2)">
+        </div>
+        <div class="chip" onclick="jumpSim(2)">
+          <div class="chip-icon" style="color:var(--warning);">♪</div>
+          <div class="chip-body">
             <div class="chip-title">许嵩 - 天龙八部之宿敌</div>
-            <div class="chip-sub">未知歌手</div>
-            <div class="badges">
-              <span class="badge warn">缺封面</span>
-              <span class="badge warn">缺歌词</span>
-              <span class="badge warn">未知歌手</span>
-            </div>
+            <div class="chip-sub" style="color:var(--warning);">未知歌手 · 缺封面</div>
           </div>
-          <div class="chip" onclick="jumpSim(2)">
+        </div>
+        <div class="chip" onclick="jumpSim(2)">
+          <div class="chip-icon" style="color:var(--secondary);">✓</div>
+          <div class="chip-body">
             <div class="chip-title">如愿</div>
             <div class="chip-sub">王菲</div>
-            <div class="badges">
-              <span class="badge ok">已完整 · 含.lrc</span>
-              <span class="badge word">酷狗逐字</span>
-            </div>
-          </div>
-          <div class="chip" onclick="jumpSim(2)">
-            <div class="chip-title">Counting Stars</div>
-            <div class="chip-sub">OneRepublic</div>
-            <div class="badges">
-              <span class="badge ok">已完整 · 含.lrc</span>
-              <span class="badge word">双语逐字</span>
-            </div>
           </div>
         </div>
       </div>
-    </div>
-    <div class="watch-caption">2. 曲库主页 (LibraryScreen)</div>
+    </div></div>
+    <div class="watch-caption">2. 曲库主页</div>
   </section>
 
-  <!-- 3. TrackDetailScreen -->
   <section class="watch-wrap" data-idx="2">
-    <div class="watch-bezel">
-      <div class="watch-screen">
-        <div class="time-text">09:03</div>
-        <div class="pos-arc"></div>
-        <div class="scroll-col">
-          <div class="screen-title" style="color:#F8FAFC;font-size:13.5px;">天龙八部之宿敌</div>
-          <div class="screen-sub">许嵩 · 缺封面 · 缺内嵌词 · 缺.lrc</div>
-          <div class="chip">
-            <div class="chip-title">酷狗 · 天龙八部之宿敌</div>
-            <div class="chip-sub">许嵩 · 匹配分 90 · 逐字 KRC</div>
-          </div>
-          <div class="lrc-preview">
-            <div style="font-size:9.5px;color:var(--secondary);font-weight:700;">歌词预览 · 逐字 Enhanced LRC</div>
-            <div class="lrc-line">红尘里 谁的叹息</div>
-            <div class="lrc-line">宿敌挥剑断了情义</div>
-            <div class="lrc-trans">已就绪：标签 + 500px封面 + 内嵌词 + .lrc</div>
-          </div>
-          <div class="toggle-row">
-            <span style="font-size:11px;">强制覆盖已有</span>
-            <div class="switch on"></div>
-          </div>
-          <div class="chip primary">
-            <div class="chip-title" style="text-align:center;">一键写入落盘</div>
+    <div class="watch-bezel"><div class="watch-screen">
+      <div class="time-text">09:40</div><div class="pos-arc"></div>
+      <div class="scroll-col">
+        <div class="list-header" style="color:var(--text);">天龙八部之宿敌</div>
+        <div class="chip primary">
+          <div class="chip-icon">✓</div>
+          <div class="chip-body">
+            <div class="chip-title">天龙八部之宿敌</div>
+            <div class="chip-sub">酷狗 · 许嵩</div>
           </div>
         </div>
+        <div class="title-card">
+          <div class="card-title">逐字歌词</div>
+          <div class="card-text">红尘里 谁的叹息<br/>宿敌挥剑断了情义</div>
+        </div>
+        <div class="chip">
+          <div class="chip-body"><div class="chip-title">歌名/歌手/专辑</div></div>
+          <div class="switch on"></div>
+        </div>
+        <div class="chip">
+          <div class="chip-body"><div class="chip-title">覆盖已有</div></div>
+          <div class="switch on"></div>
+        </div>
+        <div class="chip primary">
+          <div class="chip-icon">↓</div>
+          <div class="chip-body"><div class="chip-title">写入落盘</div></div>
+        </div>
       </div>
-    </div>
-    <div class="watch-caption">3. 单曲补齐页 (TrackDetailScreen)</div>
+    </div></div>
+    <div class="watch-caption">3. 单曲补齐</div>
   </section>
 
-  <!-- 4. BatchScreen -->
   <section class="watch-wrap" data-idx="3">
-    <div class="watch-bezel">
-      <div class="watch-screen">
-        <div class="time-text">09:03</div>
-        <div class="pos-arc"></div>
-        <div class="scroll-col">
-          <div class="screen-title">一键批量补齐</div>
-          <div class="screen-sub">强制覆盖模式 · 待处理 9 首</div>
-          <div class="ring"><div class="ring-inner">6 / 9</div></div>
-          <div style="font-size:10.5px;color:var(--primary);font-weight:600;">正在匹配：如愿 - 王菲</div>
-          <div style="font-size:10.5px;color:var(--secondary);">成功 5 · 跳过 1 · 失败 0</div>
-          <div class="chip danger">
-            <div class="chip-title" style="text-align:center;">中止批量补齐</div>
-          </div>
-          <div style="width:100%;font-size:9px;color:var(--secondary);">成功 · 许嵩 - 天龙八部之宿敌 (酷狗逐字)</div>
-          <div style="width:100%;font-size:9px;color:var(--secondary);">成功 · Something Just Like This (网易云双语)</div>
+    <div class="watch-bezel"><div class="watch-screen">
+      <div class="time-text">09:40</div><div class="pos-arc"></div>
+      <div class="scroll-col">
+        <div class="list-header">覆盖补齐 · 9</div>
+        <div class="ring"><div class="ring-inner">6/9</div></div>
+        <div style="font-size:11px;color:var(--primary);font-weight:600;">如愿 - 王菲</div>
+        <div style="font-size:11px;color:var(--secondary);">成 5 · 跳 1 · 败 0</div>
+        <div class="chip danger">
+          <div class="chip-icon">■</div>
+          <div class="chip-body"><div class="chip-title">停止</div></div>
         </div>
       </div>
-    </div>
-    <div class="watch-caption">4. 一键批量页 (BatchScreen)</div>
+    </div></div>
+    <div class="watch-caption">4. 一键批量</div>
   </section>
 
-  <!-- 5. SettingsScreen -->
   <section class="watch-wrap" data-idx="4">
-    <div class="watch-bezel">
-      <div class="watch-screen">
-        <div class="time-text">09:03</div>
-        <div class="pos-arc"></div>
-        <div class="scroll-col">
-          <div class="screen-title">设置</div>
-          <div class="toggle-row">
-            <span style="font-size:11px;">逐字歌词 (YRC/KRC)</span>
-            <div class="switch on"></div>
-          </div>
-          <div class="chip">
-            <div class="chip-title">双语模式</div>
+    <div class="watch-bezel"><div class="watch-screen">
+      <div class="time-text">09:40</div><div class="pos-arc"></div>
+      <div class="scroll-col">
+        <div class="list-header">设置</div>
+        <div class="chip">
+          <div class="chip-body"><div class="chip-title">逐字歌词</div></div>
+          <div class="switch on"></div>
+        </div>
+        <div class="chip">
+          <div class="chip-icon">译</div>
+          <div class="chip-body">
+            <div class="chip-title">双语</div>
             <div class="chip-sub" style="color:var(--primary);">原文 + 译文</div>
           </div>
-          <div class="toggle-row">
-            <div>
-              <div style="font-size:11px;">强制覆盖已有内容</div>
-              <div style="font-size:8.5px;color:var(--muted);">覆盖已有标签/词/封面</div>
-            </div>
-            <div class="switch on"></div>
-          </div>
-          <div class="toggle-row">
-            <span style="font-size:10.5px;">同名 .lrc 旁挂文件</span>
-            <div class="switch on"></div>
-          </div>
-          <div class="chip">
-            <div class="chip-title">存储权限状态</div>
-            <div class="chip-sub" style="color:var(--secondary);">已授权 MANAGE_EXTERNAL_STORAGE</div>
+        </div>
+        <div class="chip">
+          <div class="chip-body"><div class="chip-title">覆盖已有</div></div>
+          <div class="switch on"></div>
+        </div>
+        <div class="chip">
+          <div class="chip-body"><div class="chip-title">歌名/歌手/专辑</div></div>
+          <div class="switch on"></div>
+        </div>
+        <div class="chip">
+          <div class="chip-icon" style="color:var(--secondary);">🛡</div>
+          <div class="chip-body">
+            <div class="chip-title">文件权限</div>
+            <div class="chip-sub" style="color:var(--secondary);">已授权</div>
           </div>
         </div>
       </div>
-    </div>
-    <div class="watch-caption">5. 设置页 (SettingsScreen)</div>
+    </div></div>
+    <div class="watch-caption">5. 设置</div>
   </section>
 </main>
 
 <script>
-let mode = "all";
-let current = 0;
-function setMode(next) {
-  mode = next;
-  document.getElementById("btnAll").classList.toggle("active", mode === "all");
-  document.getElementById("btnSim").classList.toggle("active", mode === "sim");
-  document.getElementById("simNav").classList.toggle("hidden", mode === "all");
-  document.querySelectorAll(".watch-wrap").forEach((el, idx) => {
-    el.classList.toggle("hidden", mode === "sim" && idx !== current);
-  });
+let mode = "all", cur = 0;
+function setMode(m) {
+  mode = m;
+  document.getElementById("btnAll").classList.toggle("active", m === "all");
+  document.getElementById("btnSim").classList.toggle("active", m === "sim");
+  document.getElementById("simNav").classList.toggle("hidden", m === "all");
+  document.querySelectorAll(".watch-wrap").forEach((el, i) => el.classList.toggle("hidden", m === "sim" && i !== cur));
 }
-function showSim(idx, btn) {
-  current = idx;
-  document.querySelectorAll("#simNav button").forEach((b, i) => b.classList.toggle("active", i === idx));
+function showSim(i) {
+  cur = i;
+  document.querySelectorAll("#simNav button").forEach((b, idx) => b.classList.toggle("active", idx === i));
   setMode("sim");
 }
-function jumpSim(idx) {
-  if (mode === "sim") showSim(idx);
-}
+function jumpSim(i) { if (mode === "sim") showSim(i); }
 </script>
 </body>
 </html>

@@ -6,19 +6,20 @@ import android.os.Build
 import android.provider.Settings
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.FolderOpen
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.wear.compose.foundation.lazy.AutoCenteringParams
@@ -26,10 +27,16 @@ import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
 import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
 import androidx.wear.compose.material.Chip
 import androidx.wear.compose.material.ChipDefaults
+import androidx.wear.compose.material.Icon
+import androidx.wear.compose.material.ListHeader
+import androidx.wear.compose.material.MaterialTheme
 import androidx.wear.compose.material.PositionIndicator
 import androidx.wear.compose.material.Scaffold
 import androidx.wear.compose.material.Text
 import androidx.wear.compose.material.TimeText
+import androidx.wear.compose.material.TitleCard
+import androidx.wear.compose.material.Vignette
+import androidx.wear.compose.material.VignettePosition
 import com.yansheng.lyrico.wear.ui.theme.LyricoColors
 import com.yansheng.lyrico.wear.ui.wearRotaryScroll
 
@@ -46,6 +53,7 @@ fun PermissionScreen(
 
     Scaffold(
         timeText = { TimeText() },
+        vignette = { Vignette(vignettePosition = VignettePosition.TopAndBottom) },
         positionIndicator = { PositionIndicator(scalingLazyListState = listState) }
     ) {
         ScalingLazyColumn(
@@ -54,50 +62,31 @@ fun PermissionScreen(
                 .background(LyricoColors.Background)
                 .wearRotaryScroll(listState),
             state = listState,
-            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 28.dp),
+            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 32.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            autoCentering = AutoCenteringParams(itemIndex = 0)
+            autoCentering = AutoCenteringParams(itemIndex = 1)
         ) {
             item {
-                Text(
-                    text = "需要所有文件访问权限",
-                    color = LyricoColors.Primary,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Bold,
-                    textAlign = TextAlign.Center
-                )
-            }
-            item {
-                Text(
-                    text = "Lyrico 需要读写本地音乐标签、内嵌封面与同名 .lrc 歌词文件。",
-                    color = LyricoColors.OnSurfaceMuted,
-                    fontSize = 11.sp,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.padding(horizontal = 4.dp)
-                )
-            }
-            item {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(LyricoColors.Surface, RoundedCornerShape(10.dp))
-                        .padding(8.dp)
-                ) {
+                ListHeader {
                     Text(
-                        text = ADB_APPOPS_COMMAND,
-                        color = LyricoColors.Secondary,
-                        fontSize = 9.sp,
-                        fontFamily = FontFamily.Monospace,
-                        lineHeight = 12.sp
+                        text = "文件权限",
+                        style = MaterialTheme.typography.title3,
+                        color = LyricoColors.Primary
                     )
                 }
             }
             item {
                 Chip(
                     modifier = Modifier.fillMaxWidth(),
-                    label = { Text("打开系统授权设置", fontSize = 12.sp) },
-                    secondaryLabel = { Text("若手表未显示，请用上方 ADB 命令", fontSize = 9.sp) },
+                    label = { Text("前往授权", maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                    icon = {
+                        Icon(
+                            imageVector = Icons.Rounded.FolderOpen,
+                            contentDescription = null,
+                            modifier = Modifier.size(ChipDefaults.IconSize)
+                        )
+                    },
                     colors = ChipDefaults.primaryChipColors(),
                     onClick = {
                         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
@@ -121,17 +110,44 @@ fun PermissionScreen(
             item {
                 Chip(
                     modifier = Modifier.fillMaxWidth(),
-                    label = { Text("重新检测权限", fontSize = 12.sp) },
+                    label = { Text("刷新状态", maxLines = 1) },
+                    icon = {
+                        Icon(
+                            imageVector = Icons.Rounded.Refresh,
+                            contentDescription = null,
+                            modifier = Modifier.size(ChipDefaults.IconSize)
+                        )
+                    },
                     colors = ChipDefaults.secondaryChipColors(),
                     onClick = onRetryCheck
                 )
             }
             item {
+                TitleCard(
+                    onClick = onRetryCheck,
+                    title = { Text("AppOps", style = MaterialTheme.typography.caption2, color = LyricoColors.Secondary) }
+                ) {
+                    Text(
+                        text = ADB_APPOPS_COMMAND,
+                        fontFamily = FontFamily.Monospace,
+                        fontSize = 10.sp,
+                        lineHeight = 13.sp,
+                        color = LyricoColors.OnSurfaceMuted
+                    )
+                }
+            }
+            item {
                 Chip(
                     modifier = Modifier.fillMaxWidth(),
-                    label = { Text("暂时进入曲库", fontSize = 11.sp) },
-                    secondaryLabel = { Text("仅只读或可能无法写入", fontSize = 9.sp) },
-                    colors = ChipDefaults.chipColors(backgroundColor = LyricoColors.Surface),
+                    label = { Text("先看曲库", maxLines = 1) },
+                    icon = {
+                        Icon(
+                            imageVector = Icons.Rounded.SkipNext,
+                            contentDescription = null,
+                            modifier = Modifier.size(ChipDefaults.IconSize)
+                        )
+                    },
+                    colors = ChipDefaults.secondaryChipColors(),
                     onClick = onContinueAnyway
                 )
             }

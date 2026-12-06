@@ -2,31 +2,37 @@ package com.yansheng.lyrico.wear.ui.screens
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Folder
+import androidx.compose.material.icons.rounded.Security
+import androidx.compose.material.icons.rounded.Translate
+import androidx.compose.material.icons.rounded.VerticalAlignTop
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.wear.compose.foundation.lazy.AutoCenteringParams
 import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
 import androidx.wear.compose.foundation.lazy.itemsIndexed
 import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
 import androidx.wear.compose.material.Chip
 import androidx.wear.compose.material.ChipDefaults
+import androidx.wear.compose.material.Icon
+import androidx.wear.compose.material.ListHeader
+import androidx.wear.compose.material.MaterialTheme
 import androidx.wear.compose.material.PositionIndicator
 import androidx.wear.compose.material.Scaffold
-import androidx.wear.compose.material.Switch
 import androidx.wear.compose.material.Text
 import androidx.wear.compose.material.TimeText
 import androidx.wear.compose.material.ToggleChip
+import androidx.wear.compose.material.ToggleChipDefaults
+import androidx.wear.compose.material.Vignette
+import androidx.wear.compose.material.VignettePosition
 import com.yansheng.lyrico.wear.model.AppSettings
 import com.yansheng.lyrico.wear.model.SourceId
 import com.yansheng.lyrico.wear.ui.theme.LyricoColors
@@ -44,6 +50,7 @@ fun SettingsScreen(
 
     Scaffold(
         timeText = { TimeText() },
+        vignette = { Vignette(vignettePosition = VignettePosition.TopAndBottom) },
         positionIndicator = { PositionIndicator(scalingLazyListState = listState) }
     ) {
         ScalingLazyColumn(
@@ -52,124 +59,106 @@ fun SettingsScreen(
                 .background(LyricoColors.Background)
                 .wearRotaryScroll(listState),
             state = listState,
-            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 28.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
+            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 32.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            autoCentering = AutoCenteringParams(itemIndex = 0)
+            autoCentering = AutoCenteringParams(itemIndex = 1)
         ) {
             item {
-                Text(
-                    text = "设置",
-                    color = LyricoColors.Primary,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Bold
-                )
+                ListHeader {
+                    Text("设置", style = MaterialTheme.typography.title3, color = LyricoColors.Primary)
+                }
             }
 
             item {
-                ToggleChip(
-                    modifier = Modifier.fillMaxWidth(),
-                    checked = settings.wordSync,
-                    onCheckedChange = { checked -> onUpdateSettings { it.copy(wordSync = checked) } },
-                    label = { Text("逐字歌词 (YRC/KRC)", fontSize = 11.sp) },
-                    toggleControl = { Switch(checked = settings.wordSync) }
-                )
+                SettingToggle("逐字歌词", settings.wordSync) { c ->
+                    onUpdateSettings { it.copy(wordSync = c) }
+                }
             }
 
             item {
                 Chip(
                     modifier = Modifier.fillMaxWidth(),
-                    label = { Text("双语模式", fontSize = 11.sp) },
-                    secondaryLabel = { Text(settings.langMode.label, fontSize = 10.sp, color = LyricoColors.Primary) },
+                    label = { Text("双语", maxLines = 1) },
+                    secondaryLabel = { Text(settings.langMode.label, maxLines = 1, color = LyricoColors.Primary) },
+                    icon = {
+                        Icon(
+                            imageVector = Icons.Rounded.Translate,
+                            contentDescription = null,
+                            modifier = Modifier.size(ChipDefaults.IconSize)
+                        )
+                    },
                     colors = ChipDefaults.secondaryChipColors(),
                     onClick = { onUpdateSettings { it.copy(langMode = it.langMode.next()) } }
                 )
             }
 
             item {
-                ToggleChip(
-                    modifier = Modifier.fillMaxWidth(),
-                    checked = settings.writeOptions.forceOverwrite,
-                    onCheckedChange = { checked ->
-                        onUpdateSettings { it.copy(writeOptions = it.writeOptions.copy(forceOverwrite = checked)) }
-                    },
-                    label = { Text("强制覆盖已有内容", fontSize = 11.sp) },
-                    secondaryLabel = {
-                        Text(if (settings.writeOptions.forceOverwrite) "覆盖已有标签/词/封面" else "仅补齐缺失项", fontSize = 9.sp)
-                    },
-                    toggleControl = { Switch(checked = settings.writeOptions.forceOverwrite) }
-                )
+                SettingToggle("覆盖已有", settings.writeOptions.forceOverwrite) { c ->
+                    onUpdateSettings { it.copy(writeOptions = it.writeOptions.copy(forceOverwrite = c)) }
+                }
             }
 
             item {
-                Text("默认写入项", color = LyricoColors.Primary, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                ListHeader {
+                    Text("写入项", style = MaterialTheme.typography.caption1, color = LyricoColors.Primary)
+                }
             }
             item {
-                ToggleChip(
-                    modifier = Modifier.fillMaxWidth(),
-                    checked = settings.writeOptions.writeTags,
-                    onCheckedChange = { c ->
-                        onUpdateSettings { it.copy(writeOptions = it.writeOptions.copy(writeTags = c)) }
-                    },
-                    label = { Text("基础标签 (歌名/歌手/专辑)", fontSize = 10.sp) },
-                    toggleControl = { Switch(checked = settings.writeOptions.writeTags) }
-                )
+                SettingToggle("歌名/歌手/专辑", settings.writeOptions.writeTags) { c ->
+                    onUpdateSettings { it.copy(writeOptions = it.writeOptions.copy(writeTags = c)) }
+                }
             }
             item {
-                ToggleChip(
-                    modifier = Modifier.fillMaxWidth(),
-                    checked = settings.writeOptions.writeCover,
-                    onCheckedChange = { c ->
-                        onUpdateSettings { it.copy(writeOptions = it.writeOptions.copy(writeCover = c)) }
-                    },
-                    label = { Text("内嵌封面 (<=500px JPEG)", fontSize = 10.sp) },
-                    toggleControl = { Switch(checked = settings.writeOptions.writeCover) }
-                )
+                SettingToggle("内嵌封面", settings.writeOptions.writeCover) { c ->
+                    onUpdateSettings { it.copy(writeOptions = it.writeOptions.copy(writeCover = c)) }
+                }
             }
             item {
-                ToggleChip(
-                    modifier = Modifier.fillMaxWidth(),
-                    checked = settings.writeOptions.writeEmbeddedLyrics,
-                    onCheckedChange = { c ->
-                        onUpdateSettings { it.copy(writeOptions = it.writeOptions.copy(writeEmbeddedLyrics = c)) }
-                    },
-                    label = { Text("内嵌歌词 (USLT/LYRICS)", fontSize = 10.sp) },
-                    toggleControl = { Switch(checked = settings.writeOptions.writeEmbeddedLyrics) }
-                )
+                SettingToggle("内嵌歌词", settings.writeOptions.writeEmbeddedLyrics) { c ->
+                    onUpdateSettings { it.copy(writeOptions = it.writeOptions.copy(writeEmbeddedLyrics = c)) }
+                }
             }
             item {
-                ToggleChip(
-                    modifier = Modifier.fillMaxWidth(),
-                    checked = settings.writeOptions.writeSidecarLrc,
-                    onCheckedChange = { c ->
-                        onUpdateSettings { it.copy(writeOptions = it.writeOptions.copy(writeSidecarLrc = c)) }
-                    },
-                    label = { Text("同名 .lrc 旁挂文件", fontSize = 10.sp) },
-                    toggleControl = { Switch(checked = settings.writeOptions.writeSidecarLrc) }
-                )
+                SettingToggle("同名 .lrc", settings.writeOptions.writeSidecarLrc) { c ->
+                    onUpdateSettings { it.copy(writeOptions = it.writeOptions.copy(writeSidecarLrc = c)) }
+                }
             }
 
             item {
                 Chip(
                     modifier = Modifier.fillMaxWidth(),
-                    label = { Text("扫描范围", fontSize = 11.sp) },
-                    secondaryLabel = { Text(settings.scanMode.label, fontSize = 10.sp, color = LyricoColors.Primary) },
+                    label = { Text("扫描范围", maxLines = 1) },
+                    secondaryLabel = { Text(settings.scanMode.label, maxLines = 1, color = LyricoColors.Primary) },
+                    icon = {
+                        Icon(
+                            imageVector = Icons.Rounded.Folder,
+                            contentDescription = null,
+                            modifier = Modifier.size(ChipDefaults.IconSize)
+                        )
+                    },
                     colors = ChipDefaults.secondaryChipColors(),
                     onClick = { onUpdateSettings { it.copy(scanMode = it.scanMode.next()) } }
                 )
             }
 
             item {
-                Text("音源优先级（点击置顶）", color = LyricoColors.Primary, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                ListHeader {
+                    Text("音源顺序", style = MaterialTheme.typography.caption1, color = LyricoColors.Primary)
+                }
             }
             itemsIndexed(settings.sourceOrder, key = { _, s -> s.id }) { idx, source ->
                 Chip(
                     modifier = Modifier.fillMaxWidth(),
-                    label = { Text("${idx + 1}. ${source.label}", fontSize = 11.sp) },
-                    secondaryLabel = {
-                        Text(if (source.isDomestic) "国内第一梯队" else "第二梯队兜底", fontSize = 9.sp)
+                    label = { Text("${idx + 1}. ${source.label}", maxLines = 1) },
+                    icon = {
+                        Icon(
+                            imageVector = Icons.Rounded.VerticalAlignTop,
+                            contentDescription = null,
+                            modifier = Modifier.size(ChipDefaults.IconSize)
+                        )
                     },
-                    colors = ChipDefaults.chipColors(backgroundColor = LyricoColors.Surface),
+                    colors = ChipDefaults.secondaryChipColors(),
                     onClick = { onPromoteSource(source) }
                 )
             }
@@ -177,35 +166,45 @@ fun SettingsScreen(
             item {
                 Chip(
                     modifier = Modifier.fillMaxWidth(),
-                    label = { Text("存储权限状态", fontSize = 11.sp) },
+                    label = { Text("文件权限", maxLines = 1) },
                     secondaryLabel = {
                         Text(
-                            text = if (hasStorageAccess) "已授权 MANAGE_EXTERNAL_STORAGE" else "未授权（点此查看引导）",
-                            fontSize = 9.sp,
+                            text = if (hasStorageAccess) "已授权" else "未授权",
+                            maxLines = 1,
                             color = if (hasStorageAccess) LyricoColors.Secondary else LyricoColors.Warning
                         )
                     },
-                    colors = ChipDefaults.chipColors(backgroundColor = LyricoColors.Surface),
+                    icon = {
+                        Icon(
+                            imageVector = Icons.Rounded.Security,
+                            contentDescription = null,
+                            modifier = Modifier.size(ChipDefaults.IconSize)
+                        )
+                    },
+                    colors = ChipDefaults.secondaryChipColors(),
                     onClick = onOpenPermissionGate
                 )
             }
-
-            item {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(LyricoColors.Surface, RoundedCornerShape(10.dp))
-                        .padding(8.dp)
-                ) {
-                    Text(
-                        text = ADB_APPOPS_COMMAND,
-                        color = LyricoColors.OnSurfaceMuted,
-                        fontSize = 8.sp,
-                        fontFamily = FontFamily.Monospace,
-                        lineHeight = 11.sp
-                    )
-                }
-            }
         }
     }
+}
+
+@Composable
+private fun SettingToggle(
+    label: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit
+) {
+    ToggleChip(
+        modifier = Modifier.fillMaxWidth(),
+        checked = checked,
+        onCheckedChange = onCheckedChange,
+        label = { Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+        toggleControl = {
+            Icon(
+                imageVector = ToggleChipDefaults.switchIcon(checked = checked),
+                contentDescription = null
+            )
+        }
+    )
 }
