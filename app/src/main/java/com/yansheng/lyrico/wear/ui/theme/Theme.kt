@@ -5,7 +5,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.wear.compose.material3.ColorScheme
 import androidx.wear.compose.material3.MaterialTheme
 
-// Wear OS Material 3 Expressive dark OLED color tokens (matching WearRipple M3 aesthetic)
+// Wear OS Material 3 Expressive dark OLED color tokens
 object LyricoColors {
     val Background = Color(0xFF000000)
     val SurfaceContainer = Color(0xFF1D2024)

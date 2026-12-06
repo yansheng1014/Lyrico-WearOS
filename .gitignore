@@ -6,8 +6,11 @@
 .DS_Store
 /build/
 /app/build/
+/dist/
+/docs/icons/
 /captures/
 .cxx/
 *.apk
 *.ap_
 *.aab
+*.zip

@@ -15,6 +15,7 @@ import androidx.wear.compose.navigation.SwipeDismissableNavHost
 import androidx.wear.compose.navigation.composable
 import androidx.wear.compose.navigation.rememberSwipeDismissableNavController
 import com.yansheng.lyrico.wear.ui.LyricoViewModel
+import com.yansheng.lyrico.wear.ui.screens.AboutScreen
 import com.yansheng.lyrico.wear.ui.screens.BatchScreen
 import com.yansheng.lyrico.wear.ui.screens.LibraryScreen
 import com.yansheng.lyrico.wear.ui.screens.PermissionScreen
@@ -27,6 +28,7 @@ private object Routes {
     const val DETAIL = "detail"
     const val BATCH = "batch"
     const val SETTINGS = "settings"
+    const val ABOUT = "about"
     const val PERMISSION = "permission"
 }
 
@@ -122,8 +124,12 @@ class MainActivity : ComponentActivity() {
                                 hasStorageAccess = hasAccess,
                                 onUpdateSettings = { viewModel.updateSettings(it) },
                                 onPromoteSource = { viewModel.promoteSourceToTop(it) },
-                                onOpenPermissionGate = { navController.navigate(Routes.PERMISSION) }
+                                onOpenPermissionGate = { navController.navigate(Routes.PERMISSION) },
+                                onOpenAbout = { navController.navigate(Routes.ABOUT) }
                             )
+                        }
+                        composable(Routes.ABOUT) {
+                            AboutScreen()
                         }
                         composable(Routes.PERMISSION) {
                             PermissionScreen(

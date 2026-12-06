@@ -29,7 +29,8 @@ fun SettingsScreen(
     hasStorageAccess: Boolean,
     onUpdateSettings: ((AppSettings) -> AppSettings) -> Unit,
     onPromoteSource: (SourceId) -> Unit,
-    onOpenPermissionGate: () -> Unit
+    onOpenPermissionGate: () -> Unit,
+    onOpenAbout: () -> Unit
 ) {
     val listState = rememberScalingLazyListState()
 
@@ -152,6 +153,15 @@ fun SettingsScreen(
                         )
                     },
                     onClick = onOpenPermissionGate
+                )
+            }
+
+            item {
+                FilledTonalButton(
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text("关于", maxLines = 1) },
+                    secondaryLabel = { Text("yansheng · Lyrico", maxLines = 1) },
+                    onClick = onOpenAbout
                 )
             }
         }
