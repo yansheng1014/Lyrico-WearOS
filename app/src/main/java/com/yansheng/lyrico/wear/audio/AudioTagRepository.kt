@@ -159,17 +159,32 @@ class AudioTagRepository(
                     if (options.forceOverwrite || !hasExistingCover) {
                         val compressed = coverCompressor.compressToJpeg(rawCoverBytes, maxDimension = 500, quality = 85)
                         if (compressed != null && compressed.jpegBytes.isNotEmpty()) {
-                            val artwork = AndroidArtwork().apply {
-                                binaryData = compressed.jpegBytes
-                                mimeType = compressed.mimeType
-                                description = ""
-                                pictureType = PictureTypes.DEFAULT_ID
-                                isLinked = false
-                                width = compressed.width
-                                height = compressed.height
-                            }
                             tag.deleteArtworkField()
-                            tag.setField(artwork)
+                            if (tag is FlacTag) {
+                                tag.setField(
+                                    tag.createArtworkField(
+                                        compressed.jpegBytes,
+                                        PictureTypes.DEFAULT_ID,
+                                        compressed.mimeType,
+                                        "",
+                                        compressed.width,
+                                        compressed.height,
+                                        24,
+                                        0
+                                    )
+                                )
+                            } else {
+                                val artwork = AndroidArtwork().apply {
+                                    binaryData = compressed.jpegBytes
+                                    mimeType = compressed.mimeType
+                                    description = ""
+                                    pictureType = PictureTypes.DEFAULT_ID
+                                    isLinked = false
+                                    width = compressed.width
+                                    height = compressed.height
+                                }
+                                tag.setField(artwork)
+                            }
                             coverWritten = true
                             dirty = true
                         }
