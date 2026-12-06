@@ -8,6 +8,7 @@ import com.yansheng.lyrico.wear.model.WriteResult
 import org.jaudiotagger.audio.AudioFileIO
 import org.jaudiotagger.tag.FieldKey
 import org.jaudiotagger.tag.TagOptionSingleton
+import org.jaudiotagger.tag.flac.FlacTag
 import org.jaudiotagger.tag.images.AndroidArtwork
 import org.jaudiotagger.tag.reference.ID3V2Version
 import org.jaudiotagger.tag.reference.PictureTypes
@@ -166,7 +167,6 @@ class AudioTagRepository(
                                 isLinked = false
                                 width = compressed.width
                                 height = compressed.height
-                                colourDepth = 24
                             }
                             tag.deleteArtworkField()
                             tag.setField(artwork)
