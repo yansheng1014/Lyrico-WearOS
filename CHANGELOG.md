@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.0.1
+
+- Updated Wear OS launcher icon to the new **Luminous Glass Beat** multi-density & adaptive icon (`mipmap-mdpi`..`xxxhdpi` + `mipmap-anydpi-v26`).
+- Added native Wear Compose Material 3 **About** screen in Settings displaying author (`yansheng`), version, and project info.
+- Standardized repository documentation (`README.md`, `LICENSE`, `CHANGELOG.md`) and sanitized configuration.
+
 ## v1.0.0
 
 - Initial native Wear OS release built with **Wear Compose Material 3 (`1.7.2`)**.

@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="docs/app-icon.png" width="108" height="108" alt="Lyrico Wear OS Icon" />
+</p>
+
 # Lyrico for Wear OS
 
 [![Build Wear OS APK](https://github.com/yansheng1014/Lyrico-WearOS/actions/workflows/build.yml/badge.svg)](https://github.com/yansheng1014/Lyrico-WearOS/actions/workflows/build.yml)
