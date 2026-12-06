@@ -22,12 +22,11 @@ jobs:
           distribution: temurin
           java-version: '21'
 
-      - name: Ensure Android SDK 37 & Build Tools
+      - name: Accept Android SDK Licenses & Ensure API 36
         run: |
-          echo "ANDROID_HOME=$ANDROID_HOME"
           SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
           yes | "$SDKMANAGER" --licenses >/dev/null || true
-          "$SDKMANAGER" "platforms;android-37" "build-tools;37.0.0"
+          "$SDKMANAGER" "platforms;android-36"
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4

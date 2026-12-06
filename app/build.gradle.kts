@@ -5,8 +5,7 @@ plugins {
 
 android {
     namespace = "com.yansheng.lyrico.wear"
-    compileSdk = 37
-    buildToolsVersion = "37.0.0"
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.yansheng.lyrico.wear"
