@@ -107,13 +107,17 @@ class KuwoSource(
             return out
         }
 
+        private val KANA_HANGUL_RE = Regex("[\\u3040-\\u30ff\\uac00-\\ud7af]")
+
         private fun isCjkOnly(s: String): Boolean {
+            if (KANA_HANGUL_RE.containsMatchIn(s)) return false
             val cjk = CJK_RE.findAll(s).count()
             val foreign = FOREIGN_RE.findAll(s).count()
             return cjk >= 2 && cjk > foreign * 2
         }
 
         private fun isForeign(s: String): Boolean {
+            if (KANA_HANGUL_RE.findAll(s).count() >= 2) return true
             val cjk = CJK_RE.findAll(s).count()
             val foreign = FOREIGN_RE.findAll(s).count()
             return foreign >= 3 && foreign > cjk * 2

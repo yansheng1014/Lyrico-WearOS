@@ -161,9 +161,12 @@ class AudioTagRepository(
                             val artwork = AndroidArtwork().apply {
                                 binaryData = compressed.jpegBytes
                                 mimeType = compressed.mimeType
+                                description = ""
                                 pictureType = PictureTypes.DEFAULT_ID
+                                isLinked = false
                                 width = compressed.width
                                 height = compressed.height
+                                colourDepth = 24
                             }
                             tag.deleteArtworkField()
                             tag.setField(artwork)

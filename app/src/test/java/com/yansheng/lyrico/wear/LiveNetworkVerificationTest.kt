@@ -6,6 +6,7 @@ import com.yansheng.lyrico.wear.sources.LyricAggregator
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
+import org.junit.Assume
 import org.junit.Test
 
 /**
@@ -15,6 +16,7 @@ class LiveNetworkVerificationTest {
 
     @Test
     fun liveAutoMatch_fetchesRealLyricsAndCover() = runTest {
+        Assume.assumeTrue("Skip geo-restricted live China music APIs in CI unless RUN_LIVE_TESTS=1", System.getenv("RUN_LIVE_TESTS") == "1")
         val aggregator = LyricAggregator()
         val result = aggregator.autoMatchBest(
             title = "许嵩 - 天龙八部之宿敌",
