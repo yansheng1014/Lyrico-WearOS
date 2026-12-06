@@ -117,8 +117,7 @@ fun TrackDetailScreen(
                 item {
                     ListHeader { Text("候选") }
                 }
-                items(state.candidates.take(5), key = { it.candidate.id }) { scored ->
-                    val cand = scored.candidate
+                items(state.candidates.take(5), key = { it.id }) { cand ->
                     val selected = state.selectedCandidate?.id == cand.id
                     if (selected) {
                         Button(
