@@ -4,16 +4,10 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.FolderOpen
-import androidx.compose.material.icons.rounded.Refresh
-import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -25,18 +19,14 @@ import androidx.compose.ui.unit.sp
 import androidx.wear.compose.foundation.lazy.AutoCenteringParams
 import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
 import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
-import androidx.wear.compose.material.Chip
-import androidx.wear.compose.material.ChipDefaults
-import androidx.wear.compose.material.Icon
-import androidx.wear.compose.material.ListHeader
-import androidx.wear.compose.material.MaterialTheme
-import androidx.wear.compose.material.PositionIndicator
-import androidx.wear.compose.material.Scaffold
-import androidx.wear.compose.material.Text
-import androidx.wear.compose.material.TimeText
-import androidx.wear.compose.material.TitleCard
-import androidx.wear.compose.material.Vignette
-import androidx.wear.compose.material.VignettePosition
+import androidx.wear.compose.material3.Button
+import androidx.wear.compose.material3.EdgeButton
+import androidx.wear.compose.material3.FilledTonalButton
+import androidx.wear.compose.material3.ListHeader
+import androidx.wear.compose.material3.MaterialTheme
+import androidx.wear.compose.material3.ScreenScaffold
+import androidx.wear.compose.material3.Text
+import androidx.wear.compose.material3.TitleCard
 import com.yansheng.lyrico.wear.ui.theme.LyricoColors
 import com.yansheng.lyrico.wear.ui.wearRotaryScroll
 
@@ -51,43 +41,34 @@ fun PermissionScreen(
     val context = LocalContext.current
     val listState = rememberScalingLazyListState()
 
-    Scaffold(
-        timeText = { TimeText() },
-        vignette = { Vignette(vignettePosition = VignettePosition.TopAndBottom) },
-        positionIndicator = { PositionIndicator(scalingLazyListState = listState) }
+    ScreenScaffold(
+        scrollState = listState,
+        edgeButton = {
+            EdgeButton(onClick = onRetryCheck) {
+                Text("刷新状态")
+            }
+        }
     ) {
         ScalingLazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .background(LyricoColors.Background)
                 .wearRotaryScroll(listState),
             state = listState,
-            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 32.dp),
+            contentPadding = PaddingValues(start = 10.dp, end = 10.dp, top = 36.dp, bottom = 52.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             autoCentering = AutoCenteringParams(itemIndex = 1)
         ) {
             item {
                 ListHeader {
-                    Text(
-                        text = "文件权限",
-                        style = MaterialTheme.typography.title3,
-                        color = LyricoColors.Primary
-                    )
+                    Text("文件权限")
                 }
             }
             item {
-                Chip(
+                Button(
                     modifier = Modifier.fillMaxWidth(),
                     label = { Text("前往授权", maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                    icon = {
-                        Icon(
-                            imageVector = Icons.Rounded.FolderOpen,
-                            contentDescription = null,
-                            modifier = Modifier.size(ChipDefaults.IconSize)
-                        )
-                    },
-                    colors = ChipDefaults.primaryChipColors(),
+                    secondaryLabel = { Text("所有文件访问", maxLines = 1) },
                     onClick = {
                         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                             val appIntent = Intent(
@@ -108,46 +89,23 @@ fun PermissionScreen(
                 )
             }
             item {
-                Chip(
-                    modifier = Modifier.fillMaxWidth(),
-                    label = { Text("刷新状态", maxLines = 1) },
-                    icon = {
-                        Icon(
-                            imageVector = Icons.Rounded.Refresh,
-                            contentDescription = null,
-                            modifier = Modifier.size(ChipDefaults.IconSize)
-                        )
-                    },
-                    colors = ChipDefaults.secondaryChipColors(),
-                    onClick = onRetryCheck
-                )
-            }
-            item {
                 TitleCard(
                     onClick = onRetryCheck,
-                    title = { Text("AppOps", style = MaterialTheme.typography.caption2, color = LyricoColors.Secondary) }
+                    title = { Text("AppOps 命令", color = LyricoColors.Secondary) }
                 ) {
                     Text(
                         text = ADB_APPOPS_COMMAND,
                         fontFamily = FontFamily.Monospace,
-                        fontSize = 10.sp,
-                        lineHeight = 13.sp,
-                        color = LyricoColors.OnSurfaceMuted
+                        fontSize = 11.sp,
+                        lineHeight = 14.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
             item {
-                Chip(
+                FilledTonalButton(
                     modifier = Modifier.fillMaxWidth(),
                     label = { Text("先看曲库", maxLines = 1) },
-                    icon = {
-                        Icon(
-                            imageVector = Icons.Rounded.SkipNext,
-                            contentDescription = null,
-                            modifier = Modifier.size(ChipDefaults.IconSize)
-                        )
-                    },
-                    colors = ChipDefaults.secondaryChipColors(),
                     onClick = onContinueAnyway
                 )
             }

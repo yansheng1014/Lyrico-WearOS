@@ -1,16 +1,9 @@
 package com.yansheng.lyrico.wear.ui.screens
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Folder
-import androidx.compose.material.icons.rounded.Security
-import androidx.compose.material.icons.rounded.Translate
-import androidx.compose.material.icons.rounded.VerticalAlignTop
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -20,19 +13,11 @@ import androidx.wear.compose.foundation.lazy.AutoCenteringParams
 import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
 import androidx.wear.compose.foundation.lazy.itemsIndexed
 import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
-import androidx.wear.compose.material.Chip
-import androidx.wear.compose.material.ChipDefaults
-import androidx.wear.compose.material.Icon
-import androidx.wear.compose.material.ListHeader
-import androidx.wear.compose.material.MaterialTheme
-import androidx.wear.compose.material.PositionIndicator
-import androidx.wear.compose.material.Scaffold
-import androidx.wear.compose.material.Text
-import androidx.wear.compose.material.TimeText
-import androidx.wear.compose.material.ToggleChip
-import androidx.wear.compose.material.ToggleChipDefaults
-import androidx.wear.compose.material.Vignette
-import androidx.wear.compose.material.VignettePosition
+import androidx.wear.compose.material3.FilledTonalButton
+import androidx.wear.compose.material3.ListHeader
+import androidx.wear.compose.material3.ScreenScaffold
+import androidx.wear.compose.material3.SwitchButton
+import androidx.wear.compose.material3.Text
 import com.yansheng.lyrico.wear.model.AppSettings
 import com.yansheng.lyrico.wear.model.SourceId
 import com.yansheng.lyrico.wear.ui.theme.LyricoColors
@@ -48,123 +33,115 @@ fun SettingsScreen(
 ) {
     val listState = rememberScalingLazyListState()
 
-    Scaffold(
-        timeText = { TimeText() },
-        vignette = { Vignette(vignettePosition = VignettePosition.TopAndBottom) },
-        positionIndicator = { PositionIndicator(scalingLazyListState = listState) }
-    ) {
+    ScreenScaffold(scrollState = listState) {
         ScalingLazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .background(LyricoColors.Background)
                 .wearRotaryScroll(listState),
             state = listState,
-            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 32.dp),
+            contentPadding = PaddingValues(start = 10.dp, end = 10.dp, top = 36.dp, bottom = 36.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             autoCentering = AutoCenteringParams(itemIndex = 1)
         ) {
             item {
-                ListHeader {
-                    Text("设置", style = MaterialTheme.typography.title3, color = LyricoColors.Primary)
-                }
+                ListHeader { Text("设置") }
             }
 
             item {
-                SettingToggle("逐字歌词", settings.wordSync) { c ->
-                    onUpdateSettings { it.copy(wordSync = c) }
-                }
-            }
-
-            item {
-                Chip(
+                SwitchButton(
                     modifier = Modifier.fillMaxWidth(),
-                    label = { Text("双语", maxLines = 1) },
-                    secondaryLabel = { Text(settings.langMode.label, maxLines = 1, color = LyricoColors.Primary) },
-                    icon = {
-                        Icon(
-                            imageVector = Icons.Rounded.Translate,
-                            contentDescription = null,
-                            modifier = Modifier.size(ChipDefaults.IconSize)
-                        )
-                    },
-                    colors = ChipDefaults.secondaryChipColors(),
+                    checked = settings.wordSync,
+                    onCheckedChange = { c -> onUpdateSettings { it.copy(wordSync = c) } },
+                    label = { Text("逐字歌词", maxLines = 1) },
+                    secondaryLabel = { Text(if (settings.wordSync) "开启" else "关闭", maxLines = 1) }
+                )
+            }
+
+            item {
+                FilledTonalButton(
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text("歌词语言", maxLines = 1) },
+                    secondaryLabel = { Text(settings.langMode.label, maxLines = 1) },
                     onClick = { onUpdateSettings { it.copy(langMode = it.langMode.next()) } }
                 )
             }
 
             item {
-                SettingToggle("覆盖已有", settings.writeOptions.forceOverwrite) { c ->
-                    onUpdateSettings { it.copy(writeOptions = it.writeOptions.copy(forceOverwrite = c)) }
-                }
-            }
-
-            item {
-                ListHeader {
-                    Text("写入项", style = MaterialTheme.typography.caption1, color = LyricoColors.Primary)
-                }
-            }
-            item {
-                SettingToggle("歌名/歌手/专辑", settings.writeOptions.writeTags) { c ->
-                    onUpdateSettings { it.copy(writeOptions = it.writeOptions.copy(writeTags = c)) }
-                }
-            }
-            item {
-                SettingToggle("内嵌封面", settings.writeOptions.writeCover) { c ->
-                    onUpdateSettings { it.copy(writeOptions = it.writeOptions.copy(writeCover = c)) }
-                }
-            }
-            item {
-                SettingToggle("内嵌歌词", settings.writeOptions.writeEmbeddedLyrics) { c ->
-                    onUpdateSettings { it.copy(writeOptions = it.writeOptions.copy(writeEmbeddedLyrics = c)) }
-                }
-            }
-            item {
-                SettingToggle("同名 .lrc", settings.writeOptions.writeSidecarLrc) { c ->
-                    onUpdateSettings { it.copy(writeOptions = it.writeOptions.copy(writeSidecarLrc = c)) }
-                }
-            }
-
-            item {
-                Chip(
+                SwitchButton(
                     modifier = Modifier.fillMaxWidth(),
-                    label = { Text("扫描范围", maxLines = 1) },
-                    secondaryLabel = { Text(settings.scanMode.label, maxLines = 1, color = LyricoColors.Primary) },
-                    icon = {
-                        Icon(
-                            imageVector = Icons.Rounded.Folder,
-                            contentDescription = null,
-                            modifier = Modifier.size(ChipDefaults.IconSize)
-                        )
+                    checked = settings.writeOptions.forceOverwrite,
+                    onCheckedChange = { c ->
+                        onUpdateSettings { it.copy(writeOptions = it.writeOptions.copy(forceOverwrite = c)) }
                     },
-                    colors = ChipDefaults.secondaryChipColors(),
-                    onClick = { onUpdateSettings { it.copy(scanMode = it.scanMode.next()) } }
+                    label = { Text("覆盖已有", maxLines = 1) },
+                    secondaryLabel = { Text(if (settings.writeOptions.forceOverwrite) "含歌名/词/封面" else "仅补缺失", maxLines = 1) }
+                )
+            }
+
+            item { ListHeader { Text("写入项") } }
+
+            item {
+                SwitchButton(
+                    modifier = Modifier.fillMaxWidth(),
+                    checked = settings.writeOptions.writeTags,
+                    onCheckedChange = { c ->
+                        onUpdateSettings { it.copy(writeOptions = it.writeOptions.copy(writeTags = c)) }
+                    },
+                    label = { Text("歌名/歌手/专辑", maxLines = 1) }
+                )
+            }
+            item {
+                SwitchButton(
+                    modifier = Modifier.fillMaxWidth(),
+                    checked = settings.writeOptions.writeCover,
+                    onCheckedChange = { c ->
+                        onUpdateSettings { it.copy(writeOptions = it.writeOptions.copy(writeCover = c)) }
+                    },
+                    label = { Text("内嵌封面", maxLines = 1) }
+                )
+            }
+            item {
+                SwitchButton(
+                    modifier = Modifier.fillMaxWidth(),
+                    checked = settings.writeOptions.writeEmbeddedLyrics,
+                    onCheckedChange = { c ->
+                        onUpdateSettings { it.copy(writeOptions = it.writeOptions.copy(writeEmbeddedLyrics = c)) }
+                    },
+                    label = { Text("内嵌歌词", maxLines = 1) }
+                )
+            }
+            item {
+                SwitchButton(
+                    modifier = Modifier.fillMaxWidth(),
+                    checked = settings.writeOptions.writeSidecarLrc,
+                    onCheckedChange = { c ->
+                        onUpdateSettings { it.copy(writeOptions = it.writeOptions.copy(writeSidecarLrc = c)) }
+                    },
+                    label = { Text("同名 .lrc", maxLines = 1) }
                 )
             }
 
             item {
-                ListHeader {
-                    Text("音源顺序", style = MaterialTheme.typography.caption1, color = LyricoColors.Primary)
-                }
-            }
-            itemsIndexed(settings.sourceOrder, key = { _, s -> s.id }) { idx, source ->
-                Chip(
+                FilledTonalButton(
                     modifier = Modifier.fillMaxWidth(),
-                    label = { Text("${idx + 1}. ${source.label}", maxLines = 1) },
-                    icon = {
-                        Icon(
-                            imageVector = Icons.Rounded.VerticalAlignTop,
-                            contentDescription = null,
-                            modifier = Modifier.size(ChipDefaults.IconSize)
-                        )
-                    },
-                    colors = ChipDefaults.secondaryChipColors(),
+                    label = { Text("扫描范围", maxLines = 1) },
+                    secondaryLabel = { Text(settings.scanMode.label, maxLines = 1) },
+                    onClick = { onUpdateSettings { it.copy(scanMode = it.scanMode.next()) } }
+                )
+            }
+
+            item { ListHeader { Text("音源顺序") } }
+            itemsIndexed(settings.sourceOrder, key = { _, s -> s.id }) { idx, source ->
+                FilledTonalButton(
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text("${idx + 1}. ${source.label}", maxLines = 1, overflow = TextOverflow.Ellipsis) },
                     onClick = { onPromoteSource(source) }
                 )
             }
 
             item {
-                Chip(
+                FilledTonalButton(
                     modifier = Modifier.fillMaxWidth(),
                     label = { Text("文件权限", maxLines = 1) },
                     secondaryLabel = {
@@ -174,37 +151,9 @@ fun SettingsScreen(
                             color = if (hasStorageAccess) LyricoColors.Secondary else LyricoColors.Warning
                         )
                     },
-                    icon = {
-                        Icon(
-                            imageVector = Icons.Rounded.Security,
-                            contentDescription = null,
-                            modifier = Modifier.size(ChipDefaults.IconSize)
-                        )
-                    },
-                    colors = ChipDefaults.secondaryChipColors(),
                     onClick = onOpenPermissionGate
                 )
             }
         }
     }
-}
-
-@Composable
-private fun SettingToggle(
-    label: String,
-    checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit
-) {
-    ToggleChip(
-        modifier = Modifier.fillMaxWidth(),
-        checked = checked,
-        onCheckedChange = onCheckedChange,
-        label = { Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-        toggleControl = {
-            Icon(
-                imageVector = ToggleChipDefaults.switchIcon(checked = checked),
-                contentDescription = null
-            )
-        }
-    )
 }
