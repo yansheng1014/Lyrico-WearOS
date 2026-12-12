@@ -45,11 +45,35 @@ fun SettingsScreen(
             horizontalAlignment = Alignment.CenterHorizontally,
             autoCentering = AutoCenteringParams(itemIndex = 1)
         ) {
-            item {
+            item(key = "header") {
                 ListHeader { Text("设置") }
             }
 
-            item {
+            item(key = "exclude_short") {
+                SwitchButton(
+                    modifier = Modifier.fillMaxWidth(),
+                    checked = settings.excludeShortTracks,
+                    onCheckedChange = { c -> onUpdateSettings { it.copy(excludeShortTracks = c) } },
+                    label = { Text("剔除 1 分钟以下", maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                    secondaryLabel = {
+                        Text(
+                            text = if (settings.excludeShortTracks) "过滤 < 60 秒音频" else "保留全部时长",
+                            maxLines = 1
+                        )
+                    }
+                )
+            }
+
+            item(key = "scan_mode") {
+                FilledTonalButton(
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text("扫描范围", maxLines = 1) },
+                    secondaryLabel = { Text(settings.scanMode.label, maxLines = 1) },
+                    onClick = { onUpdateSettings { it.copy(scanMode = it.scanMode.next()) } }
+                )
+            }
+
+            item(key = "word_sync") {
                 SwitchButton(
                     modifier = Modifier.fillMaxWidth(),
                     checked = settings.wordSync,
@@ -59,7 +83,7 @@ fun SettingsScreen(
                 )
             }
 
-            item {
+            item(key = "lang_mode") {
                 FilledTonalButton(
                     modifier = Modifier.fillMaxWidth(),
                     label = { Text("歌词语言", maxLines = 1) },
@@ -68,7 +92,7 @@ fun SettingsScreen(
                 )
             }
 
-            item {
+            item(key = "force_overwrite") {
                 SwitchButton(
                     modifier = Modifier.fillMaxWidth(),
                     checked = settings.writeOptions.forceOverwrite,
@@ -80,9 +104,9 @@ fun SettingsScreen(
                 )
             }
 
-            item { ListHeader { Text("写入项") } }
+            item(key = "write_header") { ListHeader { Text("写入项") } }
 
-            item {
+            item(key = "write_tags") {
                 SwitchButton(
                     modifier = Modifier.fillMaxWidth(),
                     checked = settings.writeOptions.writeTags,
@@ -92,7 +116,7 @@ fun SettingsScreen(
                     label = { Text("歌名/歌手/专辑", maxLines = 1) }
                 )
             }
-            item {
+            item(key = "write_cover") {
                 SwitchButton(
                     modifier = Modifier.fillMaxWidth(),
                     checked = settings.writeOptions.writeCover,
@@ -102,7 +126,7 @@ fun SettingsScreen(
                     label = { Text("内嵌封面", maxLines = 1) }
                 )
             }
-            item {
+            item(key = "write_emb_lrc") {
                 SwitchButton(
                     modifier = Modifier.fillMaxWidth(),
                     checked = settings.writeOptions.writeEmbeddedLyrics,
@@ -112,7 +136,7 @@ fun SettingsScreen(
                     label = { Text("内嵌歌词", maxLines = 1) }
                 )
             }
-            item {
+            item(key = "write_sidecar") {
                 SwitchButton(
                     modifier = Modifier.fillMaxWidth(),
                     checked = settings.writeOptions.writeSidecarLrc,
@@ -123,16 +147,7 @@ fun SettingsScreen(
                 )
             }
 
-            item {
-                FilledTonalButton(
-                    modifier = Modifier.fillMaxWidth(),
-                    label = { Text("扫描范围", maxLines = 1) },
-                    secondaryLabel = { Text(settings.scanMode.label, maxLines = 1) },
-                    onClick = { onUpdateSettings { it.copy(scanMode = it.scanMode.next()) } }
-                )
-            }
-
-            item { ListHeader { Text("音源顺序") } }
+            item(key = "source_header") { ListHeader { Text("音源顺序") } }
             itemsIndexed(settings.sourceOrder, key = { _, s -> s.id }) { idx, source ->
                 FilledTonalButton(
                     modifier = Modifier.fillMaxWidth(),
@@ -141,7 +156,7 @@ fun SettingsScreen(
                 )
             }
 
-            item {
+            item(key = "perm") {
                 FilledTonalButton(
                     modifier = Modifier.fillMaxWidth(),
                     label = { Text("文件权限", maxLines = 1) },
@@ -156,7 +171,7 @@ fun SettingsScreen(
                 )
             }
 
-            item {
+            item(key = "about") {
                 FilledTonalButton(
                     modifier = Modifier.fillMaxWidth(),
                     label = { Text("关于", maxLines = 1) },

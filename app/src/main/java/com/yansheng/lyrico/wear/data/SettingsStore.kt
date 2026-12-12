@@ -37,7 +37,9 @@ class SettingsStore(context: Context) {
                 forceOverwrite = prefs.getBoolean("force_overwrite", false)
             ),
             scanMode = ScanMode.fromId(prefs.getString("scan_mode", ScanMode.COMMON_DIRS.id)),
-            customScanDirs = customDirs
+            customScanDirs = customDirs,
+            excludeShortTracks = prefs.getBoolean("exclude_short_tracks", true),
+            disclaimerAccepted = prefs.getBoolean("disclaimer_accepted", false)
         )
     }
 
@@ -53,6 +55,8 @@ class SettingsStore(context: Context) {
             .putBoolean("force_overwrite", settings.writeOptions.forceOverwrite)
             .putString("scan_mode", settings.scanMode.id)
             .putString("custom_scan_dirs", settings.customScanDirs.joinToString("\n"))
+            .putBoolean("exclude_short_tracks", settings.excludeShortTracks)
+            .putBoolean("disclaimer_accepted", settings.disclaimerAccepted)
             .apply()
     }
 }

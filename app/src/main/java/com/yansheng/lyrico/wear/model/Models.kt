@@ -1,5 +1,7 @@
 package com.yansheng.lyrico.wear.model
 
+import java.util.Locale
+
 enum class SourceId(val id: String, val label: String, val isDomestic: Boolean = true) {
     NETEASE("netease", "网易云", true),
     QQ("qq", "QQ音乐", true),
@@ -58,7 +60,9 @@ data class AppSettings(
     val langMode: LangMode = LangMode.BILINGUAL,
     val writeOptions: WriteOptions = WriteOptions(),
     val scanMode: ScanMode = ScanMode.COMMON_DIRS,
-    val customScanDirs: List<String> = emptyList()
+    val customScanDirs: List<String> = emptyList(),
+    val excludeShortTracks: Boolean = true,
+    val disclaimerAccepted: Boolean = false
 )
 
 data class LocalTrack(
@@ -71,10 +75,18 @@ data class LocalTrack(
     val hasEmbeddedCover: Boolean,
     val hasEmbeddedLyrics: Boolean,
     val hasSidecarLrc: Boolean,
-    val isUnknownArtist: Boolean
+    val isUnknownArtist: Boolean,
+    val format: String = "",
+    val bitrateKbps: Int = 0,
+    val isVbr: Boolean = false,
+    val sampleRateHz: Int = 0,
+    val bitsPerSample: Int = 0,
+    val channels: String = "",
+    val fileSizeBytes: Long = 0L
 ) {
     val hasAnyLyrics: Boolean get() = hasEmbeddedLyrics || hasSidecarLrc
     val needsEnrichment: Boolean get() = !hasAnyLyrics || !hasEmbeddedCover || isUnknownArtist || album.isBlank()
+    val isShortTrack: Boolean get() = durationMs in 1L until 60_000L
 
     val missingBadges: List<String>
         get() = buildList {
@@ -82,6 +94,35 @@ data class LocalTrack(
             if (!hasEmbeddedCover) add("缺封面")
             if (isUnknownArtist) add("未知歌手")
         }
+
+    val formattedDuration: String
+        get() {
+            if (durationMs <= 0L) return "--:--"
+            val totalSec = durationMs / 1000L
+            val min = totalSec / 60L
+            val sec = totalSec % 60L
+            return String.format(Locale.US, "%02d:%02d", min, sec)
+        }
+
+    val formattedSampleRate: String
+        get() = when {
+            sampleRateHz <= 0 -> ""
+            sampleRateHz % 1000 == 0 -> "${sampleRateHz / 1000} kHz"
+            else -> String.format(Locale.US, "%.1f kHz", sampleRateHz / 1000.0)
+        }
+
+    val formattedFileSize: String
+        get() = when {
+            fileSizeBytes <= 0L -> ""
+            fileSizeBytes >= 1024L * 1024L -> String.format(Locale.US, "%.1f MB", fileSizeBytes / (1024.0 * 1024.0))
+            else -> "${(fileSizeBytes / 1024L).coerceAtLeast(1L)} KB"
+        }
+
+    val compactAudioTag: String
+        get() = buildList {
+            if (format.isNotBlank()) add(format)
+            if (bitrateKbps > 0) add("${bitrateKbps}k")
+        }.joinToString(" · ")
 }
 
 data class SongCandidate(
@@ -122,5 +163,7 @@ data class BatchProgress(
     val skipped: Int = 0,
     val failed: Int = 0,
     val currentTrackName: String = "",
-    val logs: List<String> = emptyList()
+    val logs: List<String> = emptyList(),
+    val finishedEventId: Long = 0L,
+    val finishedSuccess: Boolean = true
 )

@@ -3,6 +3,8 @@ package com.yansheng.lyrico.wear
 import com.yansheng.lyrico.wear.audio.AudioTagRepository
 import com.yansheng.lyrico.wear.audio.LibraryScanner
 import com.yansheng.lyrico.wear.audio.PassthroughCoverCompressor
+import com.yansheng.lyrico.wear.data.LibraryIndexCache
+import com.yansheng.lyrico.wear.model.LocalTrack
 import com.yansheng.lyrico.wear.model.ScanMode
 import com.yansheng.lyrico.wear.model.SongCandidate
 import com.yansheng.lyrico.wear.model.SourceId
@@ -238,5 +240,43 @@ class AudioTagReadWriteTest {
         assertEquals(2, tracks.size)
         assertTrue(tracks.any { it.fileName == "song1.mp3" })
         assertTrue(tracks.any { it.fileName == "song2.flac" })
+    }
+
+    @Test
+    fun audioSpecs_andIncrementalCache_andShortTrackFilter_workAsExpected() = runTest {
+        val repo = AudioTagRepository(PassthroughCoverCompressor())
+        val cacheFile = File(tempFolder.root, "index_cache.json")
+        val cache = LibraryIndexCache(cacheFile)
+        val scanner = LibraryScanner(repo, cache)
+
+        val musicDir = File(tempFolder.root, "Music").apply { mkdirs() }
+        val flac = File(musicDir, "sample.flac")
+        createValidFlac(flac)
+
+        val firstScan = scanner.scan(
+            scanMode = ScanMode.FULL_STORAGE,
+            storageRoot = tempFolder.root
+        )
+        assertEquals(1, firstScan.size)
+        val t = firstScan.first()
+        assertEquals("FLAC", t.format)
+        assertEquals(44100, t.sampleRateHz)
+        assertEquals(16, t.bitsPerSample)
+        assertTrue(t.fileSizeBytes > 1024L)
+        assertTrue(cacheFile.isFile)
+
+        // Hydrate from cache without scanning
+        val cachedTracks = cache.loadTracks()
+        assertEquals(1, cachedTracks.size)
+        assertEquals("FLAC", cachedTracks.first().format)
+        assertEquals(44100, cachedTracks.first().sampleRateHz)
+
+        // Short track (< 60s) predicate checks
+        val shortTrack = t.copy(durationMs = 45_000L)
+        val exactMinuteTrack = t.copy(durationMs = 60_000L)
+        val unknownDurationTrack = t.copy(durationMs = 0L)
+        assertTrue(shortTrack.isShortTrack)
+        assertFalse(exactMinuteTrack.isShortTrack)
+        assertFalse(unknownDurationTrack.isShortTrack)
     }
 }

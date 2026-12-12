@@ -172,13 +172,35 @@ class LyricAggregator(
         return result.copy(candidate = result.candidate.copy(artworkUrl = altArt))
     }
 
+    private val artworkCacheLock = Any()
+    private val artworkByteCache = object : LinkedHashMap<String, ByteArray>(16, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, ByteArray>?): Boolean {
+            return size > 12 || totalCachedArtworkBytes() > 4 * 1024 * 1024
+        }
+    }
+
+    private fun totalCachedArtworkBytes(): Long {
+        var total = 0L
+        for (v in artworkByteCache.values) total += v.size
+        return total
+    }
+
     suspend fun downloadArtworkBytes(url: String?): ByteArray? {
         if (url.isNullOrBlank()) return null
+        synchronized(artworkCacheLock) {
+            artworkByteCache[url]?.let { return it }
+        }
         val headers = when {
             url.contains("gtimg.cn") -> mapOf("Referer" to "https://y.qq.com/", "User-Agent" to "Mozilla/5.0")
             url.contains("126.net") -> mapOf("Referer" to "https://music.163.com/", "User-Agent" to "Mozilla/5.0")
             else -> mapOf("User-Agent" to "Mozilla/5.0")
         }
-        return http.downloadBytes(url, headers)
+        val bytes = http.downloadBytes(url, headers)
+        if (bytes != null && bytes.isNotEmpty() && bytes.size <= 2 * 1024 * 1024) {
+            synchronized(artworkCacheLock) {
+                artworkByteCache[url] = bytes
+            }
+        }
+        return bytes
     }
 }

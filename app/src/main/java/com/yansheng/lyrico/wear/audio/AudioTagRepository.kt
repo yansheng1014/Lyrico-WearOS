@@ -43,6 +43,8 @@ class AudioTagRepository(
     fun readTrack(file: File): LocalTrack {
         val lrcFile = sidecarLrcFile(file)
         val hasSidecar = lrcFile.isFile && lrcFile.length() > 8L
+        val fileSize = file.length().coerceAtLeast(0L)
+        val extFormat = file.extension.uppercase()
 
         return try {
             val audioFile = AudioFileIO.read(file)
@@ -53,8 +55,16 @@ class AudioTagRepository(
             val rawArtist = tag?.getFirst(FieldKey.ARTIST)?.trim().orEmpty()
             val rawAlbum = tag?.getFirst(FieldKey.ALBUM)?.trim().orEmpty()
             val rawLyrics = tag?.getFirst(FieldKey.LYRICS)?.trim().orEmpty()
-            val hasCover = (tag?.firstArtwork?.binaryData?.isNotEmpty() == true)
+            // Zero-copy artwork presence check during library scan
+            val hasCover = runCatching { tag?.artworkList?.isNotEmpty() == true }.getOrDefault(false)
             val durationMs = ((header?.trackLength ?: 0) * 1000L).coerceAtLeast(0L)
+
+            val bitrateKbps = runCatching { header?.bitRateAsNumber?.toInt()?.coerceAtLeast(0) ?: 0 }.getOrDefault(0)
+            val isVbr = runCatching { header?.isVariableBitRate == true }.getOrDefault(false)
+            val sampleRateHz = runCatching { header?.sampleRateAsNumber?.coerceAtLeast(0) ?: 0 }.getOrDefault(0)
+            val bitsPerSample = runCatching { header?.bitsPerSample?.takeIf { it > 0 } ?: 0 }.getOrDefault(0)
+            val channels = formatChannels(runCatching { header?.channels }.getOrNull())
+            val format = normalizeFormat(extFormat, runCatching { header?.format }.getOrNull())
 
             val displayTitle = rawTitle.ifBlank { SongMatcher.cleanRawTitle(file.nameWithoutExtension) }
             val unknownArtist = SongMatcher.isUnknownArtist(rawArtist)
@@ -69,7 +79,14 @@ class AudioTagRepository(
                 hasEmbeddedCover = hasCover,
                 hasEmbeddedLyrics = rawLyrics.length >= 8,
                 hasSidecarLrc = hasSidecar,
-                isUnknownArtist = unknownArtist
+                isUnknownArtist = unknownArtist,
+                format = format,
+                bitrateKbps = bitrateKbps,
+                isVbr = isVbr,
+                sampleRateHz = sampleRateHz,
+                bitsPerSample = bitsPerSample,
+                channels = channels,
+                fileSizeBytes = fileSize
             )
         } catch (_: Throwable) {
             // Fallback when file has no readable tag or unsupported variant
@@ -83,8 +100,64 @@ class AudioTagRepository(
                 hasEmbeddedCover = false,
                 hasEmbeddedLyrics = false,
                 hasSidecarLrc = hasSidecar,
-                isUnknownArtist = true
+                isUnknownArtist = true,
+                format = extFormat,
+                fileSizeBytes = fileSize
             )
+        }
+    }
+
+    /**
+     * Lazily read embedded artwork bytes only when user opens a track detail screen.
+     */
+    fun readEmbeddedCoverBytes(file: File): ByteArray? {
+        return try {
+            val af = AudioFileIO.read(file)
+            af.tag?.firstArtwork?.binaryData?.takeIf { it.isNotEmpty() }
+        } catch (_: Throwable) {
+            null
+        }
+    }
+
+    /**
+     * Lazily read existing local lyrics (embedded tag preferred, then sidecar .lrc) for preview.
+     */
+    fun readLocalLyrics(file: File): String? {
+        val embedded = runCatching {
+            AudioFileIO.read(file).tag?.getFirst(FieldKey.LYRICS)?.trim()
+        }.getOrNull()
+        if (!embedded.isNullOrBlank() && embedded.length >= 8) return embedded
+
+        val sidecar = sidecarLrcFile(file)
+        if (sidecar.isFile && sidecar.length() > 8L) {
+            return runCatching { sidecar.readText(Charsets.UTF_8).trim() }
+                .getOrNull()
+                ?.takeIf { it.length >= 8 }
+        }
+        return null
+    }
+
+    private fun normalizeFormat(ext: String, headerFormat: String?): String {
+        if (ext.isNotBlank()) return ext
+        val raw = headerFormat?.trim().orEmpty()
+        return when {
+            raw.contains("FLAC", ignoreCase = true) -> "FLAC"
+            raw.contains("MPEG", ignoreCase = true) || raw.contains("MP3", ignoreCase = true) -> "MP3"
+            raw.contains("AAC", ignoreCase = true) || raw.contains("MP4", ignoreCase = true) -> "M4A"
+            raw.contains("OPUS", ignoreCase = true) -> "OPUS"
+            raw.contains("OGG", ignoreCase = true) || raw.contains("VORBIS", ignoreCase = true) -> "OGG"
+            else -> raw.take(6).uppercase()
+        }
+    }
+
+    private fun formatChannels(raw: String?): String {
+        val v = raw?.trim().orEmpty().lowercase()
+        return when {
+            v.isBlank() -> ""
+            v == "1" || v.contains("mono") -> "单声道"
+            v == "2" || v.contains("stereo") -> "立体声"
+            v.toIntOrNull() != null -> "${v}声道"
+            else -> raw?.trim().orEmpty()
         }
     }
 

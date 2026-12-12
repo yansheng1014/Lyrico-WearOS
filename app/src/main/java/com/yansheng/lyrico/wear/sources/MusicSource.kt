@@ -5,6 +5,7 @@ import com.yansheng.lyrico.wear.model.SongCandidate
 import com.yansheng.lyrico.wear.model.SourceId
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import okhttp3.ConnectionPool
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -30,9 +31,11 @@ interface HttpClientAdapter {
 
 class OkHttpClientAdapter(
     private val baseClient: OkHttpClient = OkHttpClient.Builder()
+        .connectionPool(ConnectionPool(6, 3, TimeUnit.MINUTES))
         .connectTimeout(8, TimeUnit.SECONDS)
         .readTimeout(10, TimeUnit.SECONDS)
         .followRedirects(true)
+        .retryOnConnectionFailure(true)
         .build()
 ) : HttpClientAdapter {
 

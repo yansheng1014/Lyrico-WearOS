@@ -1,18 +1,28 @@
 package com.yansheng.lyrico.wear.audio
 
+import com.yansheng.lyrico.wear.data.CachedTrackEntry
+import com.yansheng.lyrico.wear.data.LibraryIndexCache
 import com.yansheng.lyrico.wear.model.LocalTrack
 import com.yansheng.lyrico.wear.model.ScanMode
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.coroutines.coroutineContext
 
 class LibraryScanner(
-    private val tagRepo: AudioTagRepository
+    private val tagRepo: AudioTagRepository,
+    private val indexCache: LibraryIndexCache? = null
 ) {
     companion object {
         const val STORAGE_ROOT = "/storage/emulated/0"
+        private const val SCAN_CONCURRENCY = 3
 
         val DEFAULT_COMMON_DIRS = listOf(
             "$STORAGE_ROOT/Music",
@@ -49,18 +59,57 @@ class LibraryScanner(
 
         val audioFiles = linkedSetOf<String>()
         for (dir in roots) {
+            coroutineContext.ensureActive()
             collectAudioFiles(dir, audioFiles)
         }
 
-        val tracks = mutableListOf<LocalTrack>()
-        audioFiles.sorted().forEachIndexed { idx, path ->
-            coroutineContext.ensureActive()
-            tracks.add(tagRepo.readTrack(File(path)))
-            if ((idx + 1) % 5 == 0 || idx + 1 == audioFiles.size) {
-                onProgress?.invoke(idx + 1)
-            }
+        val sortedPaths = audioFiles.sorted()
+        val total = sortedPaths.size
+        val cachedMap = indexCache?.loadMap().orEmpty()
+        val semaphore = Semaphore(SCAN_CONCURRENCY)
+        val completed = AtomicInteger(0)
+
+        val entries = coroutineScope {
+            sortedPaths.map { path ->
+                async {
+                    semaphore.withPermit {
+                        coroutineContext.ensureActive()
+                        val file = File(path)
+                        val mtime = file.lastModified()
+                        val size = file.length()
+                        val lrcFile = AudioTagRepository.sidecarLrcFile(file)
+                        val lrcMtime = if (lrcFile.isFile) lrcFile.lastModified() else 0L
+
+                        val hit = cachedMap[path]
+                        val entry = if (
+                            hit != null &&
+                            hit.fileMtime == mtime &&
+                            hit.fileSize == size &&
+                            hit.lrcMtime == lrcMtime
+                        ) {
+                            hit
+                        } else {
+                            val track = tagRepo.readTrack(file)
+                            CachedTrackEntry(
+                                track = track,
+                                fileMtime = mtime,
+                                fileSize = size,
+                                lrcMtime = lrcMtime
+                            )
+                        }
+                        val done = completed.incrementAndGet()
+                        if (done % 6 == 0 || done == total) {
+                            onProgress?.invoke(done)
+                        }
+                        entry
+                    }
+                }
+            }.awaitAll()
         }
-        tracks.sortedWith(
+
+        indexCache?.saveEntries(entries)
+
+        entries.map { it.track }.sortedWith(
             compareByDescending<LocalTrack> { it.needsEnrichment }
                 .thenBy { it.title.lowercase() }
         )

@@ -4,10 +4,14 @@ import android.app.Application
 import android.media.MediaScannerConnection
 import android.os.Build
 import android.os.Environment
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.yansheng.lyrico.wear.audio.AudioTagRepository
+import com.yansheng.lyrico.wear.audio.CoverPreviewDecoder
 import com.yansheng.lyrico.wear.audio.LibraryScanner
+import com.yansheng.lyrico.wear.data.LibraryIndexCache
 import com.yansheng.lyrico.wear.data.SettingsStore
 import com.yansheng.lyrico.wear.model.AppSettings
 import com.yansheng.lyrico.wear.model.BatchProgress
@@ -21,6 +25,7 @@ import com.yansheng.lyrico.wear.sources.LyricAggregator
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -29,24 +34,39 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 
+data class CoverPreviewData(
+    val image: ImageBitmap,
+    val width: Int,
+    val height: Int
+)
+
 data class TrackDetailUiState(
     val track: LocalTrack? = null,
     val searchQuery: String = "",
+    val hasSearched: Boolean = false,
     val isSearching: Boolean = false,
     val candidates: List<SongCandidate> = emptyList(),
     val selectedCandidate: SongCandidate? = null,
     val isFetchingLyric: Boolean = false,
     val fetchedLyric: LyricFetchResult? = null,
+    val isLoadingLocalAssets: Boolean = false,
+    val localCover: CoverPreviewData? = null,
+    val localLyrics: String? = null,
+    val isLoadingCandidateCover: Boolean = false,
+    val candidateCover: CoverPreviewData? = null,
     val writeOptions: WriteOptions = WriteOptions(),
     val isWriting: Boolean = false,
-    val writeStatus: String? = null
+    val writeStatus: String? = null,
+    val writeEventId: Long = 0L,
+    val writeEventSuccess: Boolean = true
 )
 
 class LyricoViewModel(application: Application) : AndroidViewModel(application) {
 
     private val settingsStore = SettingsStore(application)
+    private val indexCache = LibraryIndexCache(File(application.cacheDir, "library_index_v2.json"))
     private val tagRepo = AudioTagRepository()
-    private val scanner = LibraryScanner(tagRepo)
+    private val scanner = LibraryScanner(tagRepo, indexCache)
     private val aggregator = LyricAggregator()
 
     private val _hasStorageAccess = MutableStateFlow(checkStorageManager())
@@ -57,6 +77,9 @@ class LyricoViewModel(application: Application) : AndroidViewModel(application) 
 
     private val _tracks = MutableStateFlow<List<LocalTrack>>(emptyList())
     val tracks: StateFlow<List<LocalTrack>> = _tracks.asStateFlow()
+
+    private val _hasScannedOnce = MutableStateFlow(false)
+    val hasScannedOnce: StateFlow<Boolean> = _hasScannedOnce.asStateFlow()
 
     private val _isScanning = MutableStateFlow(false)
     val isScanning: StateFlow<Boolean> = _isScanning.asStateFlow()
@@ -75,6 +98,20 @@ class LyricoViewModel(application: Application) : AndroidViewModel(application) 
 
     private var scanJob: Job? = null
     private var batchJob: Job? = null
+    private var localAssetsJob: Job? = null
+    private var searchJob: Job? = null
+    private var candidateJob: Job? = null
+
+    init {
+        // Hydrate previous library index from cache without touching storage/scanning
+        viewModelScope.launch(Dispatchers.IO) {
+            val cached = indexCache.loadTracks()
+            if (cached.isNotEmpty() && _tracks.value.isEmpty()) {
+                _tracks.value = cached
+                _hasScannedOnce.value = true
+            }
+        }
+    }
 
     fun checkStorageManager(): Boolean {
         return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
@@ -85,11 +122,11 @@ class LyricoViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun refreshStoragePermission() {
-        val granted = checkStorageManager()
-        _hasStorageAccess.value = granted
-        if (granted && _tracks.value.isEmpty() && !_isScanning.value) {
-            scanLibrary()
-        }
+        _hasStorageAccess.value = checkStorageManager()
+    }
+
+    fun acceptDisclaimer() {
+        updateSettings { it.copy(disclaimerAccepted = true) }
     }
 
     fun toggleMissingFilter() {
@@ -110,6 +147,7 @@ class LyricoViewModel(application: Application) : AndroidViewModel(application) 
                     _scannedCount.value = count
                 }
                 _tracks.value = result
+                _hasScannedOnce.value = true
             } finally {
                 _isScanning.value = false
             }
@@ -117,6 +155,10 @@ class LyricoViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun openTrack(filePath: String) {
+        localAssetsJob?.cancel()
+        searchJob?.cancel()
+        candidateJob?.cancel()
+
         val track = _tracks.value.firstOrNull { it.filePath == filePath }
             ?: File(filePath).takeIf { it.isFile }?.let { tagRepo.readTrack(it) }
             ?: return
@@ -124,9 +166,38 @@ class LyricoViewModel(application: Application) : AndroidViewModel(application) 
         _detailState.value = TrackDetailUiState(
             track = track,
             searchQuery = initialKeyword,
+            hasSearched = false,
+            isLoadingLocalAssets = track.hasEmbeddedCover || track.hasAnyLyrics,
             writeOptions = _settings.value.writeOptions
         )
-        searchForCurrentTrack(manualKeyword = null)
+
+        // Lazily load local cover & local lyrics preview on IO thread (NO automatic network search)
+        loadLocalAssetsForTrack(track)
+    }
+
+    private fun loadLocalAssetsForTrack(track: LocalTrack) {
+        localAssetsJob?.cancel()
+        localAssetsJob = viewModelScope.launch {
+            val file = File(track.filePath)
+            val (coverPreview, localLrc) = withContext(Dispatchers.IO) {
+                val cover = if (track.hasEmbeddedCover) {
+                    tagRepo.readEmbeddedCoverBytes(file)
+                        ?.let { CoverPreviewDecoder.decode(it, maxDimension = 360) }
+                        ?.let { CoverPreviewData(it.bitmap.asImageBitmap(), it.originalWidth, it.originalHeight) }
+                } else null
+                val lrc = if (track.hasAnyLyrics) tagRepo.readLocalLyrics(file) else null
+                cover to lrc
+            }
+            _detailState.update { state ->
+                if (state.track?.filePath == track.filePath) {
+                    state.copy(
+                        isLoadingLocalAssets = false,
+                        localCover = coverPreview,
+                        localLyrics = localLrc
+                    )
+                } else state
+            }
+        }
     }
 
     fun updateSearchQuery(query: String) {
@@ -140,14 +211,19 @@ class LyricoViewModel(application: Application) : AndroidViewModel(application) 
     fun searchForCurrentTrack(manualKeyword: String?) {
         val state = _detailState.value
         val track = state.track ?: return
-        viewModelScope.launch {
+        searchJob?.cancel()
+        candidateJob?.cancel()
+        searchJob = viewModelScope.launch {
             _detailState.update {
                 it.copy(
+                    hasSearched = true,
                     isSearching = true,
                     writeStatus = null,
                     candidates = emptyList(),
                     selectedCandidate = null,
-                    fetchedLyric = null
+                    fetchedLyric = null,
+                    candidateCover = null,
+                    isLoadingCandidateCover = false
                 )
             }
             val cfg = _settings.value
@@ -182,20 +258,43 @@ class LyricoViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun selectCandidate(candidate: SongCandidate) {
-        viewModelScope.launch {
+        candidateJob?.cancel()
+        candidateJob = viewModelScope.launch {
+            val hasArtUrl = !candidate.artworkUrl.isNullOrBlank()
             _detailState.update {
                 it.copy(
                     selectedCandidate = candidate,
                     isFetchingLyric = true,
                     fetchedLyric = null,
+                    isLoadingCandidateCover = hasArtUrl,
+                    candidateCover = null,
                     writeStatus = null
                 )
             }
             val cfg = _settings.value
-            val fetched = aggregator.fetchLyricsForCandidate(candidate, cfg.langMode, cfg.wordSync)
+
+            // Fetch lyrics & candidate cover preview concurrently
+            val lyricDeferred = async {
+                aggregator.fetchLyricsForCandidate(candidate, cfg.langMode, cfg.wordSync)
+            }
+            val coverDeferred = async(Dispatchers.IO) {
+                if (!hasArtUrl) return@async null
+                val bytes = aggregator.downloadArtworkBytes(candidate.artworkUrl) ?: return@async null
+                CoverPreviewDecoder.decode(bytes, maxDimension = 360)
+                    ?.let { CoverPreviewData(it.bitmap.asImageBitmap(), it.originalWidth, it.originalHeight) }
+            }
+
+            val fetched = lyricDeferred.await()
             _detailState.update {
                 if (it.selectedCandidate?.id == candidate.id) {
                     it.copy(isFetchingLyric = false, fetchedLyric = fetched)
+                } else it
+            }
+
+            val coverPreview = coverDeferred.await()
+            _detailState.update {
+                if (it.selectedCandidate?.id == candidate.id) {
+                    it.copy(isLoadingCandidateCover = false, candidateCover = coverPreview)
                 } else it
             }
         }
@@ -209,6 +308,7 @@ class LyricoViewModel(application: Application) : AndroidViewModel(application) 
             _detailState.update { it.copy(isWriting = true, writeStatus = "正在写入...") }
             val result = withContext(Dispatchers.IO) {
                 val coverBytes = if (state.writeOptions.writeCover && !candidate.artworkUrl.isNullOrBlank()) {
+                    // Hits LyricAggregator's in-memory LRU cache if already previewed
                     aggregator.downloadArtworkBytes(candidate.artworkUrl)
                 } else null
                 tagRepo.writeEnrichment(
@@ -220,25 +320,36 @@ class LyricoViewModel(application: Application) : AndroidViewModel(application) 
                 )
             }
             notifyMediaScanner(track.filePath)
-            val refreshed = withContext(Dispatchers.IO) { tagRepo.readTrack(File(track.filePath)) }
+            val refreshed = withContext(Dispatchers.IO) {
+                tagRepo.readTrack(File(track.filePath)).also { indexCache.upsertTrack(it) }
+            }
             _tracks.update { list -> list.map { if (it.filePath == refreshed.filePath) refreshed else it } }
+            val eventId = System.currentTimeMillis()
             _detailState.update {
                 it.copy(
                     track = refreshed,
                     isWriting = false,
-                    writeStatus = formatWriteStatus(result)
+                    writeStatus = formatWriteStatus(result),
+                    writeEventId = eventId,
+                    writeEventSuccess = result.success
                 )
             }
+            loadLocalAssetsForTrack(refreshed)
         }
     }
 
     fun startBatchEnrichment() {
         if (_batchProgress.value.isRunning) return
         val cfg = _settings.value
-        val targets = if (cfg.writeOptions.forceOverwrite) {
-            _tracks.value
+        val eligible = if (cfg.excludeShortTracks) {
+            _tracks.value.filterNot { it.isShortTrack }
         } else {
-            _tracks.value.filter { it.needsEnrichment }
+            _tracks.value
+        }
+        val targets = if (cfg.writeOptions.forceOverwrite) {
+            eligible
+        } else {
+            eligible.filter { it.needsEnrichment }
         }
         if (targets.isEmpty()) {
             _batchProgress.value = BatchProgress(
@@ -260,6 +371,7 @@ class LyricoViewModel(application: Application) : AndroidViewModel(application) 
             var succeeded = 0
             var skipped = 0
             var failed = 0
+            var cancelled = false
             val logs = mutableListOf<String>()
 
             try {
@@ -291,7 +403,9 @@ class LyricoViewModel(application: Application) : AndroidViewModel(application) 
                         if (res.success && res.skippedReason == null) {
                             succeeded++
                             notifyMediaScanner(track.filePath)
-                            val updated = withContext(Dispatchers.IO) { tagRepo.readTrack(File(track.filePath)) }
+                            val updated = withContext(Dispatchers.IO) {
+                                tagRepo.readTrack(File(track.filePath)).also { indexCache.upsertTrack(it) }
+                            }
                             _tracks.update { list -> list.map { if (it.filePath == updated.filePath) updated else it } }
                             logs.add(0, "成功(${best.candidate.source.label}): ${track.title}")
                         } else if (res.success) {
@@ -315,13 +429,16 @@ class LyricoViewModel(application: Application) : AndroidViewModel(application) 
                     }
                 }
             } catch (_: CancellationException) {
+                cancelled = true
                 logs.add(0, "已手动中止")
             } finally {
                 _batchProgress.update {
                     it.copy(
                         isRunning = false,
                         currentTrackName = "",
-                        logs = logs.toList()
+                        logs = logs.toList(),
+                        finishedEventId = if (!cancelled) System.currentTimeMillis() else it.finishedEventId,
+                        finishedSuccess = failed == 0 || succeeded > 0
                     )
                 }
             }
