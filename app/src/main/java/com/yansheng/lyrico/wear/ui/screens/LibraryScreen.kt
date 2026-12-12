@@ -78,7 +78,7 @@ fun LibraryScreen(
             horizontalAlignment = Alignment.CenterHorizontally,
             autoCentering = AutoCenteringParams(itemIndex = 1)
         ) {
-            item(key = "header", contentType = "header") {
+            item(key = "header") {
                 ListHeader {
                     Text(
                         when {
@@ -90,7 +90,7 @@ fun LibraryScreen(
                 }
             }
 
-            item(key = "actions", contentType = "actions") {
+            item(key = "actions") {
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                     verticalAlignment = Alignment.CenterVertically
@@ -127,7 +127,7 @@ fun LibraryScreen(
             }
 
             if (isScanning) {
-                item(key = "scanning_indicator", contentType = "loading") {
+                item(key = "scanning_indicator") {
                     Box(
                         modifier = Modifier.padding(vertical = 8.dp),
                         contentAlignment = Alignment.Center
@@ -146,7 +146,7 @@ fun LibraryScreen(
             }
 
             if (!hasScannedOnce && filteredByDuration.isEmpty() && !isScanning) {
-                item(key = "scan_cta", contentType = "cta") {
+                item(key = "scan_cta") {
                     Button(
                         modifier = Modifier.fillMaxWidth(),
                         label = { Text("扫描本地曲库", maxLines = 1) },
@@ -160,7 +160,7 @@ fun LibraryScreen(
                         onClick = onRescan
                     )
                 }
-                item(key = "scan_hint", contentType = "hint") {
+                item(key = "scan_hint") {
                     TitleCard(
                         onClick = onRescan,
                         title = { Text("按需扫描模式", color = LyricoColors.Secondary) }
@@ -173,7 +173,7 @@ fun LibraryScreen(
                     }
                 }
             } else if (filteredByDuration.isNotEmpty()) {
-                item(key = "batch_cta", contentType = "cta") {
+                item(key = "batch_cta") {
                     val batchSub = if (excludedShortCount > 0) {
                         "待补 $missingCount 首 · 已滤 $excludedShortCount 首"
                     } else {
@@ -189,7 +189,7 @@ fun LibraryScreen(
             }
 
             if (visibleTracks.isEmpty() && (hasScannedOnce || filteredByDuration.isNotEmpty()) && !isScanning) {
-                item(key = "empty", contentType = "empty") {
+                item(key = "empty") {
                     Text(
                         text = if (filteredByDuration.isEmpty()) "未发现符合条件的歌曲" else "已全部补齐",
                         style = MaterialTheme.typography.bodyMedium,
@@ -201,8 +201,7 @@ fun LibraryScreen(
             } else {
                 items(
                     items = visibleTracks,
-                    key = { it.filePath },
-                    contentType = { "track" }
+                    key = { it.filePath }
                 ) { track ->
                     val sub = buildString {
                         val audioTag = track.compactAudioTag

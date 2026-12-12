@@ -40,6 +40,7 @@ import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
 import androidx.wear.compose.material3.Button
 import androidx.wear.compose.material3.Card
 import androidx.wear.compose.material3.CircularProgressIndicator
+import androidx.wear.compose.material3.ConfirmationDialogDefaults
 import androidx.wear.compose.material3.Dialog
 import androidx.wear.compose.material3.EdgeButton
 import androidx.wear.compose.material3.FailureConfirmationDialog
@@ -271,8 +272,7 @@ fun TrackDetailScreen(
                 }
                 items(
                     items = state.candidates.take(6),
-                    key = { it.id },
-                    contentType = { "candidate" }
+                    key = { it.id }
                 ) { cand ->
                     val isSelected = state.selectedCandidate?.id == cand.id
                     val subtitle = "${cand.source.label} · ${cand.artist}"
@@ -472,15 +472,16 @@ fun TrackDetailScreen(
     }
 
     // Native Wear M3 Success & Failure Confirmation Dialogs
+    val curvedStyle = ConfirmationDialogDefaults.curvedTextStyle
     SuccessConfirmationDialog(
         visible = showSuccessConfirm,
         onDismissRequest = { showSuccessConfirm = false },
-        curvedText = { confirmationDialogCurvedText("已写入") }
+        curvedText = { confirmationDialogCurvedText(text = "已写入", style = curvedStyle) }
     )
     FailureConfirmationDialog(
         visible = showFailureConfirm,
         onDismissRequest = { showFailureConfirm = false },
-        curvedText = { confirmationDialogCurvedText("写入失败") }
+        curvedText = { confirmationDialogCurvedText(text = "写入失败", style = curvedStyle) }
     )
 }
 

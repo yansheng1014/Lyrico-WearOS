@@ -22,6 +22,7 @@ import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
 import androidx.wear.compose.foundation.lazy.items
 import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
 import androidx.wear.compose.material3.CircularProgressIndicator
+import androidx.wear.compose.material3.ConfirmationDialogDefaults
 import androidx.wear.compose.material3.EdgeButton
 import androidx.wear.compose.material3.FailureConfirmationDialog
 import androidx.wear.compose.material3.ListHeader
@@ -155,14 +156,15 @@ fun BatchScreen(
         }
     }
 
+    val curvedStyle = ConfirmationDialogDefaults.curvedTextStyle
     SuccessConfirmationDialog(
         visible = showSuccessConfirm,
         onDismissRequest = { showSuccessConfirm = false },
-        curvedText = { confirmationDialogCurvedText("补齐完成") }
+        curvedText = { confirmationDialogCurvedText(text = "补齐完成", style = curvedStyle) }
     )
     FailureConfirmationDialog(
         visible = showFailureConfirm,
         onDismissRequest = { showFailureConfirm = false },
-        curvedText = { confirmationDialogCurvedText("部分失败") }
+        curvedText = { confirmationDialogCurvedText(text = "部分失败", style = curvedStyle) }
     )
 }

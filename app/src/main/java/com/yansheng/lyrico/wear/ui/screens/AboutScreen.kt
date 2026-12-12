@@ -27,6 +27,7 @@ import androidx.wear.compose.material3.FilledTonalButton
 import androidx.wear.compose.material3.ListHeader
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.OpenOnPhoneDialog
+import androidx.wear.compose.material3.OpenOnPhoneDialogDefaults
 import androidx.wear.compose.material3.ScreenScaffold
 import androidx.wear.compose.material3.Text
 import androidx.wear.compose.material3.TitleCard
@@ -151,9 +152,10 @@ fun AboutScreen(
         }
     }
 
+    val curvedStyle = OpenOnPhoneDialogDefaults.curvedTextStyle
     OpenOnPhoneDialog(
         visible = showOpenOnPhone,
         onDismissRequest = { showOpenOnPhone = false },
-        curvedText = { openOnPhoneDialogCurvedText("已在手机上打开") }
+        curvedText = { openOnPhoneDialogCurvedText(text = "已在手机上打开", style = curvedStyle) }
     )
 }
